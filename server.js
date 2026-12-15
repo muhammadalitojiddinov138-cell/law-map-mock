@@ -8,14 +8,18 @@ const crypto = require("crypto");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: "1mb" }));
-
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
 
 const RESULTS_FILE = path.join(DATA_DIR, "results.json");
 const QUESTIONS_FILE = path.join(DATA_DIR, "questions.json");
 
+app.use(express.json({ limit: "1mb" }));
+
+// Главное исправление: подключаем публичные файлы сайта
+app.use(express.static(PUBLIC_DIR));
+
+// Создаём папку и файлы данных, если их ещё нет
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 function ensureJsonFile(file, initialValue) {
@@ -40,6 +44,7 @@ function writeJson(file, data) {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf8");
 }
 
+// Настройки экзамена
 const examConfig = {
   title: "LAW MAP MOCK",
   totalQuestions: 45,
@@ -49,6 +54,7 @@ const examConfig = {
   language: "ru"
 };
 
+// Переменные окружения
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const WEBAPP_URL = process.env.WEBAPP_URL || "";
 
@@ -59,7 +65,7 @@ const COOKIE_NAME = "lawmap_admin_session";
 const SESSION_DURATION = 8 * 60 * 60 * 1000;
 
 // --------------------------------------------------
-// SECURITY HELPERS
+// SECURITY
 // --------------------------------------------------
 
 function safeEqual(a, b) {
@@ -85,6 +91,7 @@ function createSession() {
   };
 
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+
   return `${encoded}.${sign(encoded)}`;
 }
 
@@ -103,8 +110,10 @@ function verifySession(token) {
       Buffer.from(encoded, "base64url").toString("utf8")
     );
 
-    return payload.role === "admin" &&
-      Number(payload.expires) > Date.now();
+    return (
+      payload.role === "admin" &&
+      Number(payload.expires) > Date.now()
+    );
   } catch {
     return false;
   }
@@ -115,12 +124,15 @@ function getCookie(req, name) {
 
   for (const cookie of cookies) {
     const index = cookie.indexOf("=");
+
     if (index === -1) continue;
 
     const key = cookie.slice(0, index).trim();
     const value = cookie.slice(index + 1).trim();
 
-    if (key === name) return decodeURIComponent(value);
+    if (key === name) {
+      return decodeURIComponent(value);
+    }
   }
 
   return "";
@@ -156,7 +168,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Simple login rate limit
+// Ограничение попыток входа
 const loginAttempts = new Map();
 
 function checkLoginLimit(req, res, next) {
@@ -209,7 +221,10 @@ app.post("/api/admin/login", checkLoginLimit, (req, res) => {
 
   const password = req.body?.password;
 
-  if (typeof password !== "string" || !safeEqual(password, ADMIN_PASSWORD)) {
+  if (
+    typeof password !== "string" ||
+    !safeEqual(password, ADMIN_PASSWORD)
+  ) {
     return res.status(401).json({
       error: "Неверный пароль."
     });
@@ -253,9 +268,11 @@ app.get("/api/admin/stats", requireAdmin, (req, res) => {
     questions: questions.length,
     testQuestions: questions.filter(q => q.type === "test").length,
     openQuestions: questions.filter(q => q.type === "open").length,
-    participants: new Set(results.map(item =>
-      item.participantId || item.contact || item.name
-    ).filter(Boolean)).size,
+    participants: new Set(
+      results.map(item =>
+        item.participantId || item.contact || item.name
+      ).filter(Boolean)
+    ).size,
     attempts: results.length,
     completed: completed.length
   });
@@ -283,15 +300,21 @@ function validateQuestion(body) {
   }
 
   if (body.type === "test") {
-    if (!Array.isArray(body.options) || body.options.length < 2 || body.options.length > 6) {
+    if (
+      !Array.isArray(body.options) ||
+      body.options.length < 2 ||
+      body.options.length > 6
+    ) {
       return "Для теста необходимо от 2 до 6 вариантов ответа.";
     }
 
-    if (body.options.some(option =>
-      typeof option !== "string" ||
-      !option.trim() ||
-      option.length > 1000
-    )) {
+    if (
+      body.options.some(option =>
+        typeof option !== "string" ||
+        !option.trim() ||
+        option.length > 1000
+      )
+    ) {
       return "Проверь варианты ответов.";
     }
 
@@ -416,6 +439,22 @@ app.get("/admin", (req, res) => {
 });
 
 // --------------------------------------------------
+// ERROR HANDLING
+// --------------------------------------------------
+
+app.use((req, res) => {
+  res.status(404).send("Страница не найдена.");
+});
+
+app.use((err, req, res, next) => {
+  console.error("Server error:", err);
+
+  res.status(500).json({
+    error: "Внутренняя ошибка сервера."
+  });
+});
+
+// --------------------------------------------------
 // TELEGRAM BOT
 // --------------------------------------------------
 
@@ -438,9 +477,11 @@ if (BOT_TOKEN) {
       msg.chat.id,
       "Добро пожаловать в LAW MAP MOCK!\n\n" +
       "Law Basics — платформа для подготовки к Национальному сертификату по юриспруденции.\n\n" +
-      (WEBAPP_URL
-        ? "Нажмите кнопку ниже, чтобы открыть экзаменационную платформу."
-        : "Платформа готовится к запуску."),
+      (
+        WEBAPP_URL
+          ? "Нажмите кнопку ниже, чтобы открыть экзаменационную платформу."
+          : "Платформа готовится к запуску."
+      ),
       { reply_markup: keyboard }
     );
   });
