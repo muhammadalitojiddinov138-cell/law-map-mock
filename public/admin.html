@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101b33">
+  <title>Администрирование — LAW MAP MOCK</title>
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">LM</div>
+      <div class="eyebrow">LAW BASICS · ADMINISTRATION</div>
+      <h1>Панель управления</h1>
+      <p>Войдите, чтобы управлять экзаменационной платформой.</p>
+      <form id="login-form">
+        <label for="admin-password">Пароль администратора</label>
+        <input id="admin-password" type="password" placeholder="Введите пароль" required autocomplete="current-password">
+        <button class="primary-button full-button" type="submit" id="login-button">Войти в панель <span>→</span></button>
+        <div id="login-error" class="error-message"></div>
+      </form>
+      <a class="back-home" href="/">← Вернуться на сайт</a>
+    </div>
+  </div>
+
+  <div id="admin-app" class="admin-app hidden">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="/admin">
+        <span class="brand-mark">LM</span>
+        <span><strong>LAW MAP</strong><small>ADMIN PANEL</small></span>
+      </a>
+
+      <div class="sidebar-label">УПРАВЛЕНИЕ</div>
+      <button class="nav-link active" data-page="overview"><span>▦</span> Обзор</button>
+      <button class="nav-link" data-page="questions"><span>▤</span> База вопросов</button>
+
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <div class="profile-avatar">A</div>
+          <div><strong>Администратор</strong><small>Полный доступ</small></div>
+        </div>
+        <button id="logout-button" class="logout-button">↪ Выйти из аккаунта</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="main-header">
+        <div>
+          <div class="eyebrow">LAW MAP MOCK / CONTROL CENTER</div>
+          <h1 id="page-title">Обзор</h1>
+        </div>
+        <a href="/" class="site-link">Открыть сайт ↗</a>
+      </header>
+
+      <section id="overview-page" class="admin-page">
+        <div class="welcome-panel">
+          <div>
+            <div class="eyebrow">АДМИНИСТРАТИВНАЯ ПАНЕЛЬ</div>
+            <h2>Добро пожаловать!</h2>
+            <p>Здесь ты можешь управлять содержанием и настройками LAW MAP MOCK.</p>
+          </div>
+          <div class="welcome-symbol">LM</div>
+        </div>
+
+        <div class="section-title">
+          <div><span class="eyebrow">СТАТИСТИКА</span><h2>Общие показатели</h2></div>
+          <button class="text-button" id="refresh-stats">↻ Обновить</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="metric-card">
+            <span class="metric-icon gold">▤</span>
+            <span class="metric-label">Всего вопросов</span>
+            <strong id="stat-questions">0</strong>
+            <small>В базе заданий</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-icon blue">▣</span>
+            <span class="metric-label">Тестовые вопросы</span>
+            <strong id="stat-tests">0</strong>
+            <small>С вариантами ответа</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-icon purple">✎</span>
+            <span class="metric-label">Открытые вопросы</span>
+            <strong id="stat-open">0</strong>
+            <small>С критериями проверки</small>
+          </article>
+          <article class="metric-card">
+            <span class="metric-icon green">♙</span>
+            <span class="metric-label">Участники</span>
+            <strong id="stat-participants">0</strong>
+            <small>По сохранённым попыткам</small>
+          </article>
+        </div>
+
+        <div class="section-title">
+          <div><span class="eyebrow">БЫСТРЫЙ ДОСТУП</span><h2>Основные действия</h2></div>
+        </div>
+
+        <div class="quick-grid">
+          <button class="quick-card" data-page="questions">
+            <span class="quick-icon">＋</span>
+            <strong>Добавить вопрос</strong>
+            <small>Создать тестовое или открытое задание</small>
+            <span class="quick-arrow">→</span>
+          </button>
+          <a class="quick-card" href="/" target="_blank">
+            <span class="quick-icon">↗</span>
+            <strong>Открыть платформу</strong>
+            <small>Посмотреть страницу участника</small>
+            <span class="quick-arrow">→</span>
+          </a>
+        </div>
+
+        <div class="info-panel">
+          <strong>Важно</strong>
+          <p>Сейчас база вопросов только создаётся. После добавления заданий мы подключим её к экзаменационному модулю, чтобы участники получали реальные вопросы.</p>
+        </div>
+      </section>
+
+      <section id="questions-page" class="admin-page hidden">
+        <div class="section-title questions-heading">
+          <div><span class="eyebrow">КОНТЕНТ ЭКЗАМЕНА</span><h2>База вопросов</h2><p>Создавай и редактируй задания для будущих экзаменов.</p></div>
+          <button class="primary-button" id="new-question-button">＋ Добавить вопрос</button>
+        </div>
+
+        <div class="question-summary">
+          <div><span>Всего заданий</span><strong id="question-total">0</strong></div>
+          <div><span>Тестовые</span><strong id="question-test-total">0</strong></div>
+          <div><span>Открытые</span><strong id="question-open-total">0</strong></div>
+        </div>
+
+        <div id="question-form-card" class="form-card hidden">
+          <div class="form-card-heading">
+            <div><span class="eyebrow">РЕДАКТОР ЗАДАНИЙ</span><h2 id="question-form-title">Новое задание</h2></div>
+            <button id="close-question-form" class="icon-button" type="button">×</button>
+          </div>
+
+          <form id="question-form">
+            <label for="question-type">Тип задания</label>
+            <select id="question-type">
+              <option value="test">Тестовое задание</option>
+              <option value="open">Открытое задание</option>
+            </select>
+
+            <label for="question-text">Текст задания</label>
+            <textarea id="question-text" rows="4" placeholder="Введите полный текст вопроса..." required></textarea>
+
+            <div id="test-fields">
+              <label for="question-options">Варианты ответа</label>
+              <textarea id="question-options" rows="5" placeholder="Каждый вариант — с новой строки&#10;Вариант A&#10;Вариант B&#10;Вариант C&#10;Вариант D"></textarea>
+              <label for="correct-answer">Правильный вариант</label>
+              <select id="correct-answer">
+                <option value="0">A — первый вариант</option>
+                <option value="1">B — второй вариант</option>
+                <option value="2">C — третий вариант</option>
+                <option value="3">D — четвёртый вариант</option>
+              </select>
+              <label for="question-explanation">Пояснение (необязательно)</label>
+              <textarea id="question-explanation" rows="2" placeholder="Почему этот ответ правильный?"></textarea>
+            </div>
+
+            <div id="open-fields" class="hidden">
+              <label for="question-rubric">Критерии проверки</label>
+              <textarea id="question-rubric" rows="4" placeholder="Какие элементы должен содержать правильный ответ?"></textarea>
+              <label for="question-expected">Эталонный ответ (необязательно)</label>
+              <textarea id="question-expected" rows="3" placeholder="Пример правильного ответа..."></textarea>
+              <label for="question-points">Максимальный балл</label>
+              <input id="question-points" type="number" min="1" max="100" value="1">
+            </div>
+
+            <div id="form-error" class="error-message"></div>
+            <div class="form-actions">
+              <button class="secondary-button" id="cancel-question" type="button">Отмена</button>
+              <button class="primary-button" type="submit" id="save-question">Сохранить задание</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="list-toolbar">
+          <div><h3>Список заданий</h3><span id="question-list-caption">Пока нет добавленных вопросов</span></div>
+          <select id="question-filter">
+            <option value="all">Все типы</option>
+            <option value="test">Тестовые</option>
+            <option value="open">Открытые</option>
+          </select>
+        </div>
+
+        <div id="questions-list" class="questions-list">
+          <div class="empty-state">
+            <div class="empty-icon">▤</div>
+            <h3>База пока пуста</h3>
+            <p>Добавь первое задание, чтобы начать формировать экзаменационный банк.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/admin.js"></script>
+</body>
+</html>
