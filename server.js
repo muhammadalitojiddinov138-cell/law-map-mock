@@ -92,8 +92,11 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 15 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    cb(null, file.mimetype === "application/pdf" ||
-      file.originalname.toLowerCase().endsWith(".pdf"));
+    cb(
+      null,
+      file.mimetype === "application/pdf" ||
+      file.originalname.toLowerCase().endsWith(".pdf")
+    );
   }
 });
 
@@ -109,7 +112,8 @@ function safeEqual(a, b) {
 
 function sign(value) {
   return crypto.createHmac("sha256", ADMIN_SESSION_SECRET)
-    .update(value).digest("base64url");
+    .update(value)
+    .digest("base64url");
 }
 
 function createSession() {
@@ -133,6 +137,7 @@ function verifySession(token) {
     const data = JSON.parse(
       Buffer.from(parts[0], "base64url").toString("utf8")
     );
+
     return data.role === "admin" && data.expires > Date.now();
   } catch {
     return false;
@@ -156,6 +161,7 @@ function getCookie(req, name) {
 
 function setSessionCookie(res, token) {
   const secure = process.env.NODE_ENV === "production";
+
   res.setHeader(
     "Set-Cookie",
     `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Strict; Max-Age=28800${secure ? "; Secure" : ""}`
@@ -164,6 +170,7 @@ function setSessionCookie(res, token) {
 
 function clearSessionCookie(res) {
   const secure = process.env.NODE_ENV === "production";
+
   res.setHeader(
     "Set-Cookie",
     `${COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0${secure ? "; Secure" : ""}`
@@ -172,17 +179,28 @@ function clearSessionCookie(res) {
 
 function requireAdmin(req, res, next) {
   if (!verifySession(getCookie(req, COOKIE_NAME))) {
-    return res.status(401).json({ error: "Требуется вход администратора." });
+    return res.status(401).json({
+      error: "Требуется вход администратора."
+    });
   }
+
   next();
 }
 
 function getSchedule() {
   const now = Date.now();
-  const registrationStart = new Date(CONFIG.registrationStart).getTime();
-  const registrationDeadline = new Date(CONFIG.registrationDeadline).getTime();
-  const examStart = new Date(CONFIG.examStart).getTime();
-  const examEnd = examStart + CONFIG.durationMinutes * 60 * 1000;
+
+  const registrationStart =
+    new Date(CONFIG.registrationStart).getTime();
+
+  const registrationDeadline =
+    new Date(CONFIG.registrationDeadline).getTime();
+
+  const examStart =
+    new Date(CONFIG.examStart).getTime();
+
+  const examEnd =
+    examStart + CONFIG.durationMinutes * 60 * 1000;
 
   let status = "before_registration";
 
@@ -226,12 +244,15 @@ function verifyTelegramInitData(initData) {
   try {
     const params = new URLSearchParams(initData);
     const hash = params.get("hash");
+
     if (!hash) return null;
 
     params.delete("hash");
 
     const authDate = Number(params.get("auth_date"));
-    if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+
+    if (!authDate ||
+        Math.abs(Date.now() / 1000 - authDate) > 86400) {
       return null;
     }
 
@@ -241,14 +262,17 @@ function verifyTelegramInitData(initData) {
       .join("\n");
 
     const secret = crypto.createHmac("sha256", "WebAppData")
-      .update(BOT_TOKEN).digest();
+      .update(BOT_TOKEN)
+      .digest();
 
     const calculated = crypto.createHmac("sha256", secret)
-      .update(dataCheckString).digest("hex");
+      .update(dataCheckString)
+      .digest("hex");
 
     if (!safeEqual(hash, calculated)) return null;
 
     const user = JSON.parse(params.get("user") || "{}");
+
     if (!user.id) return null;
 
     return user;
@@ -275,6 +299,31 @@ function findParticipant(userId) {
   return readJson(FILES.participants, [])
     .find(p => String(p.telegramId) === String(userId));
 }
+
+// --------------------------------------------------
+// PARTICIPANT RECOVERY
+// --------------------------------------------------
+
+app.get("/api/participant/me", requireParticipant, (req, res) => {
+  const participant = findParticipant(req.telegramUser.id);
+
+  if (!participant) {
+    return res.json({
+      registered: false
+    });
+  }
+
+  res.json({
+    registered: true,
+    participant: {
+      name: participant.name,
+      status: participant.status,
+      registeredAt: participant.registeredAt,
+      completedAt: participant.completedAt || null,
+      certificateSerial: participant.certificateSerial || null
+    }
+  });
+});
 
 // --------------------------------------------------
 // QUESTION HELPERS
@@ -332,7 +381,10 @@ function normalizeQuestion(body, existing = {}) {
   } else {
     q.rubric = body.rubric.trim();
     q.expectedAnswer = String(body.expectedAnswer || "").trim();
-    q.maxPoints = Math.max(1, Math.min(100, Number(body.maxPoints) || 1));
+    q.maxPoints = Math.max(
+      1,
+      Math.min(100, Number(body.maxPoints) || 1)
+    );
   }
 
   return q;
@@ -340,10 +392,12 @@ function normalizeQuestion(body, existing = {}) {
 
 function shuffle(array) {
   const result = [...array];
+
   for (let i = result.length - 1; i > 0; i--) {
     const j = crypto.randomInt(i + 1);
     [result[i], result[j]] = [result[j], result[i]];
   }
+
   return result;
 }
 
@@ -351,8 +405,14 @@ function createExamForParticipant(participant) {
   if (participant.examQuestionIds) return;
 
   const questions = readJson(FILES.questions, []);
-  const tests = shuffle(questions.filter(q => q.type === "test"));
-  const opens = shuffle(questions.filter(q => q.type === "open"));
+
+  const tests = shuffle(
+    questions.filter(q => q.type === "test")
+  );
+
+  const opens = shuffle(
+    questions.filter(q => q.type === "open")
+  );
 
   if (tests.length < CONFIG.testQuestions ||
       opens.length < CONFIG.openQuestions) {
@@ -380,14 +440,21 @@ async function generateCertificate(participant) {
 
   if (fs.existsSync(file)) return file;
 
-  const verifyUrl = `${WEBAPP_URL.replace(/\/$/, "")}/api/certificate/verify/${serial}`;
+  const verifyUrl =
+    `${WEBAPP_URL.replace(/\/$/, "")}/api/certificate/verify/${serial}`;
+
   const qr = await QRCode.toDataURL(verifyUrl);
 
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
       layout: "landscape",
-      margins: { top: 55, bottom: 55, left: 65, right: 65 }
+      margins: {
+        top: 55,
+        bottom: 55,
+        left: 65,
+        right: 65
+      }
     });
 
     const stream = fs.createWriteStream(file);
@@ -397,10 +464,12 @@ async function generateCertificate(participant) {
     const height = doc.page.height;
 
     doc.rect(22, 22, width - 44, height - 44)
-      .lineWidth(3).stroke("#C49B51");
+      .lineWidth(3)
+      .stroke("#C49B51");
 
     doc.rect(31, 31, width - 62, height - 62)
-      .lineWidth(0.8).stroke("#C49B51");
+      .lineWidth(0.8)
+      .stroke("#C49B51");
 
     doc.fillColor("#101B33")
       .font("Helvetica-Bold")
@@ -435,7 +504,9 @@ async function generateCertificate(participant) {
       .fontSize(13)
       .text(
         "for successfully completing the LAW MAP MOCK examination.",
-        70, 325, { width: width - 140, align: "center" }
+        70,
+        325,
+        { width: width - 140, align: "center" }
       );
 
     doc.fillColor("#101B33")
@@ -443,18 +514,26 @@ async function generateCertificate(participant) {
       .text(`Certificate ID: ${serial}`, 70, 390);
 
     doc.text(
-      `Date: ${new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Tashkent" })}`,
-      70, 410
+      `Date: ${new Date().toLocaleDateString("en-GB", {
+        timeZone: "Asia/Tashkent"
+      })}`,
+      70,
+      410
     );
 
-    doc.image(qr, width - 145, 375, { width: 75, height: 75 });
+    doc.image(qr, width - 145, 375, {
+      width: 75,
+      height: 75
+    });
 
     doc.fillColor("#777777")
       .fontSize(8)
-      .text("Scan QR code to verify this certificate", width - 190, 455, {
-        width: 165,
-        align: "center"
-      });
+      .text(
+        "Scan QR code to verify this certificate",
+        width - 190,
+        455,
+        { width: 165, align: "center" }
+      );
 
     doc.end();
 
@@ -468,7 +547,10 @@ async function generateCertificate(participant) {
 // --------------------------------------------------
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", project: "LAW MAP MOCK" });
+  res.json({
+    status: "ok",
+    project: "LAW MAP MOCK"
+  });
 });
 
 app.get("/api/config", (req, res) => {
@@ -497,6 +579,24 @@ app.get("/api/registration/status", (req, res) => {
 app.post("/api/register", requireParticipant, (req, res) => {
   const schedule = getSchedule();
 
+  const telegramId = String(req.telegramUser.id);
+  const participants = readJson(FILES.participants, []);
+
+  const existing = participants.find(
+    p => String(p.telegramId) === telegramId
+  );
+
+  // Повторный запрос не создаёт второго участника
+  if (existing) {
+    return res.json({
+      success: true,
+      participant: {
+        name: existing.name,
+        status: existing.status
+      }
+    });
+  }
+
   if (schedule.status !== "registration") {
     return res.status(403).json({
       error: "Регистрация сейчас закрыта.",
@@ -508,23 +608,18 @@ app.post("/api/register", requireParticipant, (req, res) => {
   const contact = String(req.body?.contact || "").trim();
 
   if (name.length < 3 || name.length > 120) {
-    return res.status(400).json({ error: "Укажи корректное ФИО." });
+    return res.status(400).json({
+      error: "Укажи корректное ФИО."
+    });
   }
 
   if (contact.length > 120) {
-    return res.status(400).json({ error: "Слишком длинный контакт." });
+    return res.status(400).json({
+      error: "Слишком длинный контакт."
+    });
   }
 
-  const participants = readJson(FILES.participants, []);
-  const telegramId = String(req.telegramUser.id);
-
-  let participant = participants.find(p => p.telegramId === telegramId);
-
-  if (participant) {
-    return res.json({ success: true, participant });
-  }
-
-  participant = {
+  const participant = {
     id: crypto.randomUUID(),
     telegramId,
     name,
@@ -563,33 +658,43 @@ app.get("/api/exam/questions", requireParticipant, (req, res) => {
   }
 
   const participants = readJson(FILES.participants, []);
+
   const participant = participants.find(
-    p => p.telegramId === String(req.telegramUser.id)
+    p => String(p.telegramId) === String(req.telegramUser.id)
   );
 
   if (!participant) {
-    return res.status(403).json({ error: "Сначала пройди регистрацию." });
+    return res.status(403).json({
+      error: "Сначала пройди регистрацию."
+    });
   }
 
   if (participant.status === "completed") {
-    return res.status(403).json({ error: "Экзамен уже завершён." });
+    return res.status(403).json({
+      error: "Экзамен уже завершён."
+    });
   }
 
   try {
     createExamForParticipant(participant);
+
     participant.status = "in_progress";
     updateJson(FILES.participants, participants);
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({
+      error: error.message
+    });
   }
 
   const allQuestions = readJson(FILES.questions, []);
+
   const selected = participant.examQuestionIds
     .map(id => allQuestions.find(q => q.id === id))
     .filter(Boolean)
     .map(publicQuestion);
 
-  const endTime = new Date(CONFIG.examStart).getTime() +
+  const endTime =
+    new Date(CONFIG.examStart).getTime() +
     CONFIG.durationMinutes * 60 * 1000;
 
   res.json({
@@ -604,30 +709,40 @@ app.post("/api/exam/answer", requireParticipant, (req, res) => {
   const schedule = getSchedule();
 
   if (schedule.status !== "running") {
-    return res.status(403).json({ error: "Время экзамена истекло." });
+    return res.status(403).json({
+      error: "Время экзамена истекло."
+    });
   }
 
   const participants = readJson(FILES.participants, []);
+
   const participant = participants.find(
-    p => p.telegramId === String(req.telegramUser.id)
+    p => String(p.telegramId) === String(req.telegramUser.id)
   );
 
   if (!participant || participant.status === "completed") {
-    return res.status(403).json({ error: "Попытка недоступна." });
+    return res.status(403).json({
+      error: "Попытка недоступна."
+    });
   }
 
   const { questionId, answer } = req.body || {};
 
   if (!participant.examQuestionIds?.includes(questionId)) {
-    return res.status(400).json({ error: "Неизвестный вопрос." });
+    return res.status(400).json({
+      error: "Неизвестный вопрос."
+    });
   }
 
   if (typeof answer !== "string" && typeof answer !== "number") {
-    return res.status(400).json({ error: "Некорректный ответ." });
+    return res.status(400).json({
+      error: "Некорректный ответ."
+    });
   }
 
   participant.answers = participant.answers || {};
   participant.answers[questionId] = answer;
+
   updateJson(FILES.participants, participants);
 
   res.json({ success: true });
@@ -636,94 +751,119 @@ app.post("/api/exam/answer", requireParticipant, (req, res) => {
 app.post("/api/exam/finish", requireParticipant, async (req, res) => {
   const schedule = getSchedule();
 
-  if (schedule.status !== "running" && schedule.status !== "finished") {
-    return res.status(403).json({ error: "Экзамен сейчас недоступен." });
-  }
-
-  const participants = readJson(FILES.participants, []);
-  const participant = participants.find(
-    p => p.telegramId === String(req.telegramUser.id)
-  );
-
-  if (!participant) {
-    return res.status(404).json({ error: "Участник не найден." });
-  }
-
-  if (participant.status === "completed") {
-    return res.json({
-      success: true,
-      certificateSerial: participant.certificateSerial
+  if (schedule.status !== "running" &&
+      schedule.status !== "finished") {
+    return res.status(403).json({
+      error: "Экзамен сейчас недоступен."
     });
   }
 
-  participant.status = "completed";
-  participant.completedAt = new Date().toISOString();
+  const participants = readJson(FILES.participants, []);
 
-  if (!participant.certificateSerial) {
-    participant.certificateSerial =
-      `LMM-2026-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+  const participant = participants.find(
+    p => String(p.telegramId) === String(req.telegramUser.id)
+  );
+
+  if (!participant) {
+    return res.status(404).json({
+      error: "Участник не найден."
+    });
   }
 
-  updateJson(FILES.participants, participants);
+  if (participant.status !== "completed") {
+    participant.status = "completed";
+    participant.completedAt = new Date().toISOString();
 
-  const results = readJson(FILES.results, []);
-  results.push({
-    participantId: participant.id,
-    telegramId: participant.telegramId,
-    name: participant.name,
-    answers: participant.answers || {},
-    status: "completed",
-    completedAt: participant.completedAt,
-    certificateSerial: participant.certificateSerial
-  });
-  updateJson(FILES.results, results);
+    if (!participant.certificateSerial) {
+      participant.certificateSerial =
+        `LMM-2026-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
+    }
+
+    updateJson(FILES.participants, participants);
+
+    const results = readJson(FILES.results, []);
+
+    if (!results.some(r => r.participantId === participant.id)) {
+      results.push({
+        participantId: participant.id,
+        telegramId: participant.telegramId,
+        name: participant.name,
+        answers: participant.answers || {},
+        status: "completed",
+        completedAt: participant.completedAt,
+        certificateSerial: participant.certificateSerial
+      });
+
+      updateJson(FILES.results, results);
+    }
+  }
 
   try {
     const certificate = await generateCertificate(participant);
 
     if (bot) {
-      await bot.sendDocument(participant.telegramId, certificate, {
-        caption: "Твой сертификат LAW MAP MOCK."
-      }).catch(error => {
-        console.error("Certificate Telegram delivery error:", error.message);
+      await bot.sendDocument(
+        participant.telegramId,
+        certificate,
+        { caption: "Твой сертификат LAW MAP MOCK." }
+      ).catch(error => {
+        console.error(
+          "Certificate Telegram delivery error:",
+          error.message
+        );
       });
     }
 
     res.json({
       success: true,
       certificateSerial: participant.certificateSerial,
-      certificateUrl: `/api/certificate/download/${participant.certificateSerial}`
+      certificateUrl:
+        `/api/certificate/download/${participant.certificateSerial}`
     });
   } catch (error) {
     console.error("Certificate error:", error);
+
     res.status(500).json({
       error: "Экзамен завершён, но при создании сертификата произошла ошибка."
     });
   }
 });
 
-app.get("/api/certificate/download/:serial", requireParticipant, (req, res) => {
-  const participant = findParticipant(req.telegramUser.id);
+// --------------------------------------------------
+// CERTIFICATE DOWNLOAD AND VERIFICATION
+// --------------------------------------------------
 
-  if (!participant ||
-      participant.status !== "completed" ||
-      participant.certificateSerial !== req.params.serial) {
-    return res.status(403).json({ error: "Сертификат недоступен." });
+app.get(
+  "/api/certificate/download/:serial",
+  requireParticipant,
+  (req, res) => {
+    const participant = findParticipant(req.telegramUser.id);
+
+    if (!participant ||
+        participant.status !== "completed" ||
+        participant.certificateSerial !== req.params.serial) {
+      return res.status(403).json({
+        error: "Сертификат недоступен."
+      });
+    }
+
+    const file = path.join(CERT_DIR, `${req.params.serial}.pdf`);
+
+    if (!fs.existsSync(file)) {
+      return res.status(404).json({
+        error: "Файл сертификата не найден."
+      });
+    }
+
+    res.download(file);
   }
-
-  const file = path.join(CERT_DIR, `${req.params.serial}.pdf`);
-
-  if (!fs.existsSync(file)) {
-    return res.status(404).json({ error: "Файл сертификата не найден." });
-  }
-
-  res.download(file);
-});
+);
 
 app.get("/api/certificate/verify/:serial", (req, res) => {
   const participant = readJson(FILES.participants, []).find(
-    p => p.certificateSerial === req.params.serial &&
-         p.status === "completed"
+    p =>
+      p.certificateSerial === req.params.serial &&
+      p.status === "completed"
   );
 
   if (!participant) {
@@ -755,7 +895,10 @@ function checkLoginLimit(req, res, next) {
   let record = loginAttempts.get(ip);
 
   if (!record || now - record.started > 15 * 60 * 1000) {
-    record = { started: now, count: 0 };
+    record = {
+      started: now,
+      count: 0
+    };
   }
 
   if (record.count >= 10) {
@@ -778,7 +921,9 @@ app.post("/api/admin/login", checkLoginLimit, (req, res) => {
 
   if (typeof req.body?.password !== "string" ||
       !safeEqual(req.body.password, ADMIN_PASSWORD)) {
-    return res.status(401).json({ error: "Неверный пароль." });
+    return res.status(401).json({
+      error: "Неверный пароль."
+    });
   }
 
   setSessionCookie(res, createSession());
@@ -811,7 +956,9 @@ app.get("/api/admin/stats", requireAdmin, (req, res) => {
     openQuestions: questions.filter(q => q.type === "open").length,
     participants: participants.length,
     attempts: results.length,
-    completed: participants.filter(p => p.status === "completed").length,
+    completed: participants.filter(
+      p => p.status === "completed"
+    ).length,
     schedule: getSchedule()
   });
 });
@@ -851,7 +998,10 @@ app.get("/api/admin/questions", requireAdmin, (req, res) => {
 
 app.post("/api/admin/questions", requireAdmin, (req, res) => {
   const error = validateQuestion(req.body);
-  if (error) return res.status(400).json({ error });
+
+  if (error) {
+    return res.status(400).json({ error });
+  }
 
   const questions = readJson(FILES.questions, []);
   const question = normalizeQuestion(req.body);
@@ -859,40 +1009,61 @@ app.post("/api/admin/questions", requireAdmin, (req, res) => {
   questions.push(question);
   updateJson(FILES.questions, questions);
 
-  res.status(201).json({ success: true, question });
+  res.status(201).json({
+    success: true,
+    question
+  });
 });
 
 app.put("/api/admin/questions/:id", requireAdmin, (req, res) => {
   const error = validateQuestion(req.body);
-  if (error) return res.status(400).json({ error });
+
+  if (error) {
+    return res.status(400).json({ error });
+  }
 
   const questions = readJson(FILES.questions, []);
   const index = questions.findIndex(q => q.id === req.params.id);
 
   if (index === -1) {
-    return res.status(404).json({ error: "Задание не найдено." });
+    return res.status(404).json({
+      error: "Задание не найдено."
+    });
   }
 
-  questions[index] = normalizeQuestion(req.body, questions[index]);
+  questions[index] = normalizeQuestion(
+    req.body,
+    questions[index]
+  );
+
   updateJson(FILES.questions, questions);
 
-  res.json({ success: true, question: questions[index] });
+  res.json({
+    success: true,
+    question: questions[index]
+  });
 });
 
 app.delete("/api/admin/questions/:id", requireAdmin, (req, res) => {
   const questions = readJson(FILES.questions, []);
-  const updated = questions.filter(q => q.id !== req.params.id);
+
+  const updated = questions.filter(
+    q => q.id !== req.params.id
+  );
 
   if (updated.length === questions.length) {
-    return res.status(404).json({ error: "Задание не найдено." });
+    return res.status(404).json({
+      error: "Задание не найдено."
+    });
   }
 
   updateJson(FILES.questions, updated);
+
   res.json({ success: true });
 });
 
 // --------------------------------------------------
-// PDF IMPORT: PREVIEW
+// PDF IMPORT
 // --------------------------------------------------
 
 app.post(
@@ -901,7 +1072,9 @@ app.post(
   upload.single("pdf"),
   async (req, res) => {
     if (!req.file) {
-      return res.status(400).json({ error: "Загрузи PDF-файл." });
+      return res.status(400).json({
+        error: "Загрузи PDF-файл."
+      });
     }
 
     try {
@@ -922,17 +1095,21 @@ app.post(
       });
     } catch (error) {
       console.error("PDF parsing error:", error);
-      res.status(400).json({ error: "Не удалось прочитать PDF." });
+
+      res.status(400).json({
+        error: "Не удалось прочитать PDF."
+      });
     }
   }
 );
 
-// Подтверждённый импорт подготовленных вопросов
 app.post("/api/admin/import/confirm", requireAdmin, (req, res) => {
   const incoming = req.body?.questions;
 
   if (!Array.isArray(incoming) || incoming.length === 0) {
-    return res.status(400).json({ error: "Нет вопросов для импорта." });
+    return res.status(400).json({
+      error: "Нет вопросов для импорта."
+    });
   }
 
   const errors = incoming.map((q, i) => ({
@@ -974,7 +1151,9 @@ app.get("/admin", (req, res) => {
 let bot = null;
 
 if (BOT_TOKEN) {
-  bot = new TelegramBot(BOT_TOKEN, { polling: true });
+  bot = new TelegramBot(BOT_TOKEN, {
+    polling: true
+  });
 
   bot.onText(/\/start/, msg => {
     const keyboard = WEBAPP_URL
@@ -1016,7 +1195,10 @@ app.use((req, res) => {
 
 app.use((err, req, res, next) => {
   console.error("Server error:", err);
-  res.status(500).json({ error: "Внутренняя ошибка сервера." });
+
+  res.status(500).json({
+    error: "Внутренняя ошибка сервера."
+  });
 });
 
 // --------------------------------------------------
