@@ -7,345 +7,329 @@
   <meta name="theme-color" content="#101b33">
   <meta name="description" content="LAW MAP MOCK — платформа для подготовки к экзамену по юриспруденции.">
   <title>LAW MAP MOCK — Пробный экзамен</title>
+
   <link rel="stylesheet" href="/style.css">
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
+
 <body>
-<div class="app-shell">
+  <div class="app-container">
 
-  <header class="topbar">
-    <a class="brand" href="#" id="brand-home">
-      <img src="/logo.jpg" alt="LAW MAP MOCK" class="brand-logo"
-           onerror="this.style.display='none'">
-      <span class="brand-text">
-        <strong>LAW MAP</strong>
-        <small>MOCK EXAM</small>
-      </span>
-    </a>
-    <span class="topbar-label">LAW BASICS</span>
-  </header>
+    <header class="app-header">
+      <div class="brand">
+        <img src="/logo.jpg" alt="LAW MAP MOCK" class="brand-logo">
+        <div>
+          <h1>LAW MAP MOCK</h1>
+          <p>Пробный экзамен по юриспруденции</p>
+        </div>
+      </div>
+    </header>
 
-  <main>
+    <main>
 
-    <!-- HOME -->
-    <section id="home-screen" class="screen active">
-      <div class="hero">
-        <div class="eyebrow">
-          <span class="eyebrow-dot"></span>
-          ПЛАТФОРМА ДЛЯ ПОДГОТОВКИ
+      <!-- HOME -->
+      <section id="home-screen" class="screen active">
+        <div class="hero-card">
+          <span class="eyebrow">LAW MAP MOCK</span>
+          <h2>Проверь свои знания в юриспруденции</h2>
+          <p>
+            Пройди пробный экзамен, проверь уровень подготовки
+            и получи итоговый результат после публикации.
+          </p>
+
+          <div class="exam-info-grid">
+            <div class="info-card">
+              <strong>45</strong>
+              <span>заданий</span>
+            </div>
+            <div class="info-card">
+              <strong>90</strong>
+              <span>минут</span>
+            </div>
+            <div class="info-card">
+              <strong>2</strong>
+              <span>типа заданий</span>
+            </div>
+          </div>
+
+          <button id="start-button" class="button primary full-width">
+            Начать
+          </button>
         </div>
 
-        <h1>Проверь свои знания.<br><span>Оцени готовность.</span></h1>
-
-        <p class="hero-description">
-          Пройди пробный экзамен по юриспруденции в формате,
-          приближенном к Национальному сертификату.
-        </p>
-
-        <button class="button button-primary button-large" id="start-button">
-          Начать экзамен <span>→</span>
-        </button>
-
-        <div class="hero-note">Подготовка начинается с первого шага.</div>
-      </div>
-
-      <div class="stats-grid">
-        <article class="stat-card">
-          <span class="stat-icon">01</span>
-          <strong>45</strong>
-          <span>заданий</span>
-        </article>
-        <article class="stat-card">
-          <span class="stat-icon">02</span>
-          <strong>90</strong>
-          <span>минут</span>
-        </article>
-        <article class="stat-card">
-          <span class="stat-icon">03</span>
-          <strong>2</strong>
-          <span>типа заданий</span>
-        </article>
-      </div>
-
-      <section class="info-section">
-        <div class="section-heading">
-          <span class="section-kicker">ФОРМАТ ЭКЗАМЕНА</span>
-          <h2>Что тебя ожидает?</h2>
-        </div>
-
-        <div class="format-list">
-          <article class="format-item">
-            <span class="format-number">35</span>
-            <div>
-              <h3>Тестовые задания</h3>
-              <p>Выбери один правильный вариант ответа из предложенных.</p>
-            </div>
-          </article>
-
-          <article class="format-item">
-            <span class="format-number">10</span>
-            <div>
-              <h3>Открытые задания</h3>
-              <p>Сформулируй ответ самостоятельно в текстовом поле.</p>
-            </div>
-          </article>
+        <div class="notice-card">
+          <h3>Структура экзамена</h3>
+          <p>35 тестовых вопросов и 10 открытых вопросов.</p>
+          <p>Открытые ответы проверяются вручную.</p>
+          <p>Итоговые баллы становятся доступны после официальной публикации результатов.</p>
         </div>
       </section>
 
-      <div class="notice">
-        <span class="notice-icon">i</span>
-        <p>
-          Регистрация проходит с 17:00 до 19:00.
-          Общий старт экзамена — в 20:00.
-          Продолжительность — 90 минут.
-        </p>
-      </div>
-    </section>
-
-    <!-- REGISTRATION -->
-    <section id="registration-screen" class="screen">
-      <button class="back-link" id="back-button">← На главную</button>
-
-      <div class="page-heading">
-        <span class="section-kicker">ШАГ 01 / РЕГИСТРАЦИЯ</span>
-        <h1>Данные участника</h1>
-        <p>Заполни информацию для участия в LAW MAP MOCK.</p>
-      </div>
-
-      <div class="form-card">
-        <label for="participant-name">Фамилия и имя</label>
-        <input id="participant-name" type="text"
-               placeholder="Например, Алиев Али" autocomplete="name">
-
-        <label for="participant-contact">Телефон или Telegram</label>
-        <input id="participant-contact" type="text"
-               placeholder="@username или +998..." autocomplete="tel">
-
-        <div class="form-hint">
-          Указывай действующие данные участника.
+      <!-- REGISTRATION -->
+      <section id="registration-screen" class="screen">
+        <div class="section-heading">
+          <span class="eyebrow">РЕГИСТРАЦИЯ</span>
+          <h2>Данные участника</h2>
+          <p>Заполни информацию для участия в экзамене.</p>
         </div>
 
-        <button class="button button-primary button-full" id="continue-button">
-          Зарегистрироваться <span>→</span>
-        </button>
+        <form id="registration-form" class="form-card">
+          <label for="participant-name">Ф.И.О.</label>
+          <input
+            id="participant-name"
+            type="text"
+            placeholder="Введи фамилию, имя и отчество"
+            autocomplete="name"
+            required
+          >
 
-        <p id="registration-message" class="form-hint"></p>
-      </div>
+          <label for="participant-contact">Контактные данные</label>
+          <input
+            id="participant-contact"
+            type="text"
+            placeholder="Телефон или Telegram"
+            required
+          >
 
-      <div class="registration-summary">
-        <div><span>Количество заданий</span><strong>45</strong></div>
-        <div><span>Продолжительность</span><strong>90 минут</strong></div>
-        <div><span>Формат</span><strong>Тесты + открытые</strong></div>
-        <div><span>Начало</span><strong>20:00</strong></div>
-      </div>
-    </section>
+          <p id="registration-message" class="form-message"></p>
 
-    <!-- WAITING -->
-    <section id="waiting-screen" class="screen">
-      <div class="result-hero">
-        <div class="result-symbol">⌛</div>
-        <span class="section-kicker">РЕГИСТРАЦИЯ ЗАВЕРШЕНА</span>
-        <h1>Ожидание экзамена</h1>
-        <p id="waiting-greeting">
-          Ты успешно зарегистрирован в LAW MAP MOCK.
-        </p>
-      </div>
+          <button id="continue-button" type="submit" class="button primary full-width">
+            Зарегистрироваться
+          </button>
 
-      <div class="result-card">
-        <div class="result-main">
-          <span>Статус участника</span>
-          <strong id="waiting-status">Зарегистрирован</strong>
-        </div>
+          <button id="back-button" type="button" class="button secondary full-width">
+            Назад
+          </button>
+        </form>
+      </section>
 
-        <div class="result-detail">
-          <div>
-            <span>Дата экзамена</span>
-            <strong>16.12.2026</strong>
+      <!-- WAITING -->
+      <section id="waiting-screen" class="screen">
+        <div class="waiting-card">
+          <span class="eyebrow">LAW MAP MOCK</span>
+          <h2 id="waiting-greeting">Добро пожаловать!</h2>
+          <p id="waiting-status">
+            Регистрация завершена. Ожидайте начала экзамена.
+          </p>
+
+          <div id="countdown" class="countdown">
+            --
           </div>
-          <div>
-            <span>Начало</span>
-            <strong>20:00</strong>
-          </div>
-          <div>
-            <span>Продолжительность</span>
-            <strong>90 минут</strong>
-          </div>
-        </div>
 
-        <div class="notice">
-          <span class="notice-icon">i</span>
-          <p>
-            Не закрывай Telegram. Экзамен начнётся автоматически
-            в установленное время. После старта у всех участников
-            будет общий срок выполнения.
+          <p class="muted">
+            Страница автоматически обновит доступность экзамена.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div class="form-card">
-        <span class="section-kicker">ДО НАЧАЛА ЭКЗАМЕНА</span>
-        <h2 id="countdown">Ожидание начала...</h2>
-        <p class="form-hint">
-          Страница автоматически проверяет статус экзамена.
-        </p>
-      </div>
-    </section>
-
-    <!-- EXAM -->
-    <section id="exam-screen" class="screen">
-      <div class="exam-top">
-        <div>
-          <span class="section-kicker">LAW MAP MOCK / ЭКЗАМЕН</span>
-          <h1>Пробное тестирование</h1>
-        </div>
-
-        <div class="timer-box">
-          <span>ОСТАЛОСЬ</span>
-          <strong id="timer">01:30:00</strong>
-        </div>
-      </div>
-
-      <div class="progress-wrap">
-        <div class="progress-label">
-          <span id="question-counter">Задание 1 из 45</span>
-          <span id="progress-percent">2%</span>
-        </div>
-        <div class="progress-track">
-          <div id="progress-bar"></div>
-        </div>
-      </div>
-
-      <div class="exam-layout">
-        <div class="question-card">
-          <div class="question-meta">
-            <span id="question-type" class="question-type">ТЕСТОВОЕ ЗАДАНИЕ</span>
-            <span id="question-number">ВОПРОС 01</span>
+      <!-- EXAM -->
+      <section id="exam-screen" class="screen">
+        <div class="exam-topbar">
+          <div>
+            <span class="eyebrow">ЭКЗАМЕН</span>
+            <h2>LAW MAP MOCK</h2>
           </div>
 
-          <h2 id="question-text">Загрузка задания...</h2>
+          <div class="timer-card">
+            <span>Осталось</span>
+            <strong id="timer">90:00</strong>
+          </div>
+        </div>
+
+        <div class="progress-section">
+          <div class="progress-labels">
+            <span id="question-counter">Вопрос 1 из 45</span>
+            <span id="progress-percent">0%</span>
+          </div>
+
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="question-card">
+          <div class="question-meta">
+            <span id="question-type" class="question-type">Тестовый вопрос</span>
+            <span id="question-number">Вопрос 1</span>
+          </div>
+
+          <h3 id="question-text"></h3>
 
           <div id="answer-options" class="answer-options"></div>
 
           <div id="open-answer-wrap" class="open-answer-wrap hidden">
-            <label for="open-answer">Твой ответ</label>
-            <textarea id="open-answer" rows="7"
-                      placeholder="Введи свой ответ здесь..."></textarea>
+            <label for="open-answer">Ваш ответ</label>
+            <textarea
+              id="open-answer"
+              rows="7"
+              placeholder="Введите свой ответ..."
+            ></textarea>
           </div>
 
-          <div class="question-footer">
-            <button class="button button-secondary" id="prev-button">
-              ← Назад
-            </button>
-            <button class="button button-primary" id="next-button">
-              Следующее →
-            </button>
-          </div>
+          <p id="save-status" class="save-status">
+            Ответы сохраняются автоматически.
+          </p>
         </div>
 
-        <aside class="question-nav-card">
-          <h3>Навигация</h3>
-          <p>Нажми на номер, чтобы перейти к заданию.</p>
-
-          <div id="question-navigation" class="question-navigation"></div>
-
-          <div class="legend">
-            <span><i class="legend-dot answered"></i> Отвечено</span>
-            <span><i class="legend-dot current"></i> Текущее</span>
-            <span><i class="legend-dot"></i> Пустое</span>
-          </div>
-
-          <button class="button button-finish button-full" id="finish-button">
-            Завершить экзамен
+        <div class="question-navigation">
+          <button id="prev-button" class="button secondary">
+            Назад
           </button>
-        </aside>
-      </div>
 
-      <div class="mobile-finish">
-        <button class="button button-finish button-full" id="finish-button-mobile">
+          <button id="next-button" class="button primary">
+            Следующий вопрос
+          </button>
+        </div>
+
+        <div id="question-navigation" class="question-grid"></div>
+
+        <button id="finish-button" class="button danger full-width">
           Завершить экзамен
         </button>
-      </div>
 
-      <p id="save-status" class="form-hint"></p>
-    </section>
+        <button id="finish-button-mobile" class="button danger full-width">
+          Завершить экзамен
+        </button>
+      </section>
 
-    <!-- RESULT -->
-    <section id="result-screen" class="screen">
-      <div class="result-hero">
-        <div class="result-symbol">✓</div>
-        <span class="section-kicker">ЭКЗАМЕН ЗАВЕРШЁН</span>
-        <h1>Работа окончена</h1>
-        <p id="result-greeting">Спасибо за участие в LAW MAP MOCK.</p>
-      </div>
-
-      <div class="result-card">
-        <div class="result-main">
-          <span>Отвечено заданий</span>
-          <strong id="result-answered">0 / 45</strong>
+      <!-- RESULT -->
+      <section id="result-screen" class="screen">
+        <div class="result-hero">
+          <span class="eyebrow">LAW MAP MOCK</span>
+          <h2>Экзамен завершён</h2>
+          <p id="result-greeting">Спасибо за участие!</p>
         </div>
 
-        <div class="result-detail">
-          <div><span>Тестовые задания</span><strong id="result-tests">0 / 35</strong></div>
-          <div><span>Открытые задания</span><strong id="result-open">0 / 10</strong></div>
-          <div><span>Неотвеченные</span><strong id="result-empty">45</strong></div>
+        <div class="result-summary">
+          <h3>Статистика ответов</h3>
+
+          <div class="result-stat-grid">
+            <div class="result-stat">
+              <strong id="result-answered">0</strong>
+              <span>Отвечено</span>
+            </div>
+
+            <div class="result-stat">
+              <strong id="result-tests">0</strong>
+              <span>Тестовых</span>
+            </div>
+
+            <div class="result-stat">
+              <strong id="result-open">0</strong>
+              <span>Открытых</span>
+            </div>
+
+            <div class="result-stat">
+              <strong id="result-empty">0</strong>
+              <span>Без ответа</span>
+            </div>
+          </div>
         </div>
 
-        <p class="result-disclaimer">
-          Открытые ответы проверяются отдельно.
-          Эта статистика отражает заполнение заданий, а не итоговую оценку.
-        </p>
+        <!-- PUBLICATION STATUS -->
+        <div id="result-pending" class="notice-card">
+          <span class="eyebrow">РЕЗУЛЬТАТЫ</span>
+          <h3>Ожидается публикация результатов</h3>
+          <p>
+            Ваш экзамен успешно завершён. Открытые ответы проходят
+            ручную проверку. Итоговые баллы и категория станут доступны
+            после публикации результатов администрацией.
+          </p>
+          <p id="result-pending-status" class="muted">
+            Результаты пока не опубликованы.
+          </p>
+        </div>
+
+        <!-- PUBLISHED RESULT -->
+        <div id="published-result" class="result-summary hidden">
+          <span class="eyebrow">ИТОГОВЫЙ РЕЗУЛЬТАТ</span>
+
+          <div class="final-score">
+            <strong id="final-score">—</strong>
+            <span>из 100 баллов</span>
+          </div>
+
+          <div class="grade-card">
+            <span>Ваша категория</span>
+            <strong id="final-grade">—</strong>
+          </div>
+
+          <div class="score-breakdown">
+            <div>
+              <span>Тестовая часть</span>
+              <strong id="final-test-score">— / 90</strong>
+            </div>
+            <div>
+              <span>Открытые вопросы</span>
+              <strong id="final-open-score">— / 10</strong>
+            </div>
+          </div>
+
+          <p id="result-publication-date" class="muted"></p>
+        </div>
+
+        <!-- CERTIFICATE -->
+        <div id="certificate-card" class="certificate-card hidden">
+          <span class="eyebrow">СЕРТИФИКАТ</span>
+          <h3>Ваш сертификат готов</h3>
+
+          <p>
+            Вы можете скачать PDF-сертификат с итоговым результатом.
+          </p>
+
+          <p>
+            Серийный номер:
+            <strong id="certificate-serial">—</strong>
+          </p>
+
+          <a
+            id="certificate-download"
+            class="button primary full-width"
+            href="#"
+            target="_blank"
+          >
+            Скачать сертификат PDF
+          </a>
+        </div>
+
+        <div id="certificate-status" class="notice-card">
+          <p>Сертификат станет доступен после публикации результатов.</p>
+        </div>
+
+        <button id="home-button" class="button secondary full-width">
+          На главную
+        </button>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <p>LAW MAP MOCK</p>
+      <span>Платформа для пробного экзамена по юриспруденции</span>
+    </footer>
+  </div>
+
+  <!-- FINISH CONFIRMATION -->
+  <div id="confirm-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Завершить экзамен?</h3>
+      <p id="confirm-message">
+        После завершения изменить ответы будет невозможно.
+      </p>
+
+      <div class="modal-actions">
+        <button id="cancel-finish" class="button secondary">
+          Продолжить
+        </button>
+
+        <button id="confirm-finish" class="button danger">
+          Завершить
+        </button>
       </div>
-
-      <div class="form-card">
-        <span class="section-kicker">ТВОЙ СЕРТИФИКАТ</span>
-        <h2>Сертификат участника</h2>
-        <p id="certificate-status" class="form-hint">
-          Подготавливаем сертификат...
-        </p>
-
-        <p id="certificate-serial"></p>
-
-        <a id="certificate-download"
-           class="button button-primary button-full hidden"
-           href="#"
-           target="_blank">
-          Скачать сертификат PDF ↓
-        </a>
-      </div>
-
-      <button class="button button-secondary button-full" id="home-button">
-        Вернуться на главную
-      </button>
-    </section>
-
-  </main>
-
-  <footer class="footer">
-    <span>LAW MAP MOCK</span>
-    <span>LAW BASICS · 2026</span>
-  </footer>
-</div>
-
-<!-- FINISH MODAL -->
-<div id="confirm-modal" class="modal hidden">
-  <div class="modal-card">
-    <span class="section-kicker">ЗАВЕРШЕНИЕ</span>
-    <h2>Завершить экзамен?</h2>
-    <p id="confirm-message">
-      Ты можешь завершить экзамен прямо сейчас.
-    </p>
-
-    <div class="modal-actions">
-      <button class="button button-secondary" id="cancel-finish">
-        Продолжить
-      </button>
-      <button class="button button-primary" id="confirm-finish">
-        Завершить
-      </button>
     </div>
   </div>
-</div>
 
-<script src="/app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
