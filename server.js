@@ -229,7 +229,7 @@ function gradeForScore(score) {
   if (score >= 60) return "B";
   if (score >= 50) return "C+";
   if (score >= 40) return "C";
-  return "D";
+  return "Не пройдено";
 }
 
 // ==================================================
