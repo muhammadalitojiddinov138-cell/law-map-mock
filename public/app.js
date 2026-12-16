@@ -6,20 +6,18 @@ const API = {
   state: "/api/exam/state",
   registration: "/api/registration/status",
   register: "/api/register",
+  participant: "/api/participant/me",
   questions: "/api/exam/questions",
   answer: "/api/exam/answer",
   finish: "/api/exam/finish"
 };
 
 const STORAGE_KEY = "lawMapMockParticipant";
-const TOTAL_FALLBACK = 45;
-const TEST_FALLBACK = 35;
-const OPEN_FALLBACK = 10;
 
 let config = {
-  totalQuestions: TOTAL_FALLBACK,
-  testQuestions: TEST_FALLBACK,
-  openQuestions: OPEN_FALLBACK,
+  totalQuestions: 45,
+  testQuestions: 35,
+  openQuestions: 10,
   durationMinutes: 90
 };
 
@@ -29,20 +27,31 @@ let answers = {};
 let currentQuestion = 0;
 let serverTimeOffset = 0;
 let examEndTime = null;
+
 let timerInterval = null;
 let pollInterval = null;
 let saveTimeout = null;
-let isFinishing = false;
+
 let examLoaded = false;
+let isFinishing = false;
 let participant = null;
 let certificateSerial = null;
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
+
+// --------------------------------------------------
+// API
+// --------------------------------------------------
 
 function authHeaders(json = true) {
   const headers = {};
-  if (json) headers["Content-Type"] = "application/json";
+
+  if (json) {
+    headers["Content-Type"] = "application/json";
+  }
+
   headers["X-Telegram-Init-Data"] = tg?.initData || "";
+
   return headers;
 }
 
@@ -56,6 +65,7 @@ async function apiRequest(url, options = {}) {
   });
 
   let data = {};
+
   try {
     data = await response.json();
   } catch (_) {
@@ -63,11 +73,19 @@ async function apiRequest(url, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || data.error || `Ошибка сервера (${response.status})`);
+    throw new Error(
+      data.error ||
+      data.message ||
+      `Ошибка сервера (${response.status})`
+    );
   }
 
   return data;
 }
+
+// --------------------------------------------------
+// UI HELPERS
+// --------------------------------------------------
 
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(screen => {
@@ -75,37 +93,34 @@ function showScreen(screenId) {
   });
 
   const target = $(screenId);
-  if (target) target.classList.add("active");
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (target) {
+    target.classList.add("active");
+  }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 function setMessage(id, message, isError = false) {
   const element = $(id);
+
   if (!element) return;
 
   element.textContent = message;
   element.style.color = isError ? "#c0392b" : "";
 }
 
-function getSavedParticipant() {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-  } catch (_) {
-    return null;
-  }
-}
-
-function saveParticipant(data) {
-  participant = data;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-}
-
 function formatDateTime(value) {
   if (!value) return "Не указано";
 
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Не указано";
+
+  if (Number.isNaN(date.getTime())) {
+    return "Не указано";
+  }
 
   return new Intl.DateTimeFormat("ru-RU", {
     timeZone: "Asia/Tashkent",
@@ -137,24 +152,32 @@ function serverNow() {
 
 function getScheduleStatus(data) {
   const now = serverNow();
-  const registrationStart = new Date(data.registrationStart).getTime();
-  const registrationDeadline = new Date(data.registrationDeadline).getTime();
-  const examStart = new Date(data.examStart).getTime();
-  const examEnd = new Date(data.examEnd).getTime();
 
-  if (Number.isFinite(registrationStart) && now < registrationStart) {
+  const registrationStart =
+    new Date(data.registrationStart).getTime();
+
+  const registrationDeadline =
+    new Date(data.registrationDeadline).getTime();
+
+  const examStart =
+    new Date(data.examStart).getTime();
+
+  const examEnd =
+    new Date(data.examEnd).getTime();
+
+  if (now < registrationStart) {
     return "before_registration";
   }
 
-  if (Number.isFinite(registrationDeadline) && now < registrationDeadline) {
+  if (now < registrationDeadline) {
     return "registration";
   }
 
-  if (Number.isFinite(examStart) && now < examStart) {
+  if (now < examStart) {
     return "waiting";
   }
 
-  if (Number.isFinite(examEnd) && now < examEnd) {
+  if (now < examEnd) {
     return "running";
   }
 
@@ -164,56 +187,126 @@ function getScheduleStatus(data) {
 function normalizeStatus(data) {
   const raw = String(data?.status || "").toLowerCase();
 
-  if (["registration", "open", "register"].includes(raw)) return "registration";
-  if (["waiting", "pending", "scheduled"].includes(raw)) return "waiting";
-  if (["running", "active", "started"].includes(raw)) return "running";
-  if (["finished", "ended", "completed"].includes(raw)) return "finished";
+  if (["registration", "open", "register"].includes(raw)) {
+    return "registration";
+  }
+
+  if (["waiting", "pending", "scheduled"].includes(raw)) {
+    return "waiting";
+  }
+
+  if (["running", "active", "started"].includes(raw)) {
+    return "running";
+  }
+
+  if (["finished", "ended", "completed"].includes(raw)) {
+    return "finished";
+  }
 
   return getScheduleStatus(data);
 }
 
+function getSavedParticipant() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "null"
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+function saveParticipant(data) {
+  participant = data;
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(data)
+  );
+}
+
+function telegramReady() {
+  if (!tg || !tg.initData) {
+    alert(
+      "Открой платформу через Telegram-бота @law_map_mock_bot."
+    );
+
+    return false;
+  }
+
+  return true;
+}
+
+// --------------------------------------------------
+// CONFIGURATION
+// --------------------------------------------------
+
 async function loadConfig() {
   try {
     const data = await apiRequest(API.config);
-    config = { ...config, ...data };
+
+    config = {
+      ...config,
+      ...data
+    };
   } catch (error) {
-    console.warn("Не удалось загрузить конфигурацию:", error.message);
+    console.warn(
+      "Не удалось загрузить конфигурацию:",
+      error.message
+    );
   }
 
   updateStaticNumbers();
 }
 
 function updateStaticNumbers() {
-  const total = Number(config.totalQuestions) || TOTAL_FALLBACK;
-  const tests = Number(config.testQuestions) || TEST_FALLBACK;
-  const open = Number(config.openQuestions) || OPEN_FALLBACK;
+  const total = Number(config.totalQuestions) || 45;
+  const tests = Number(config.testQuestions) || 35;
+  const open = Number(config.openQuestions) || 10;
   const duration = Number(config.durationMinutes) || 90;
 
-  document.querySelectorAll(".stats-grid .stat-card").forEach((card, index) => {
-    const strong = card.querySelector("strong");
-    if (!strong) return;
+  const cards = document.querySelectorAll(
+    ".stats-grid .stat-card"
+  );
 
-    if (index === 0) strong.textContent = total;
-    if (index === 1) strong.textContent = duration;
-  });
+  if (cards[0]?.querySelector("strong")) {
+    cards[0].querySelector("strong").textContent = total;
+  }
 
-  const summary = document.querySelector(".registration-summary");
-  if (summary) {
-    const values = summary.querySelectorAll("strong");
-    if (values[0]) values[0].textContent = `${total}`;
-    if (values[1]) values[1].textContent = `${duration} минут`;
+  if (cards[1]?.querySelector("strong")) {
+    cards[1].querySelector("strong").textContent = duration;
   }
 
   const formatNumbers = document.querySelectorAll(".format-number");
-  if (formatNumbers[0]) formatNumbers[0].textContent = tests;
-  if (formatNumbers[1]) formatNumbers[1].textContent = open;
+
+  if (formatNumbers[0]) {
+    formatNumbers[0].textContent = tests;
+  }
+
+  if (formatNumbers[1]) {
+    formatNumbers[1].textContent = open;
+  }
+
+  const summary = document.querySelector(".registration-summary");
+
+  if (summary) {
+    const values = summary.querySelectorAll("strong");
+
+    if (values[0]) values[0].textContent = total;
+    if (values[1]) values[1].textContent = `${duration} минут`;
+  }
 }
 
+// --------------------------------------------------
+// SCHEDULE
+// --------------------------------------------------
+
 async function refreshSchedule() {
-  const [stateResult, registrationResult] = await Promise.allSettled([
-    apiRequest(API.state),
-    apiRequest(API.registration)
-  ]);
+  const [stateResult, registrationResult] =
+    await Promise.allSettled([
+      apiRequest(API.state),
+      apiRequest(API.registration)
+    ]);
 
   if (stateResult.status !== "fulfilled") {
     throw stateResult.reason;
@@ -222,136 +315,29 @@ async function refreshSchedule() {
   schedule = stateResult.value;
 
   if (registrationResult.status === "fulfilled") {
-    schedule = { ...schedule, ...registrationResult.value };
+    schedule = {
+      ...schedule,
+      ...registrationResult.value
+    };
   }
 
   if (schedule.serverTime) {
-    serverTimeOffset = new Date(schedule.serverTime).getTime() - Date.now();
+    serverTimeOffset =
+      new Date(schedule.serverTime).getTime() - Date.now();
   }
 
   return normalizeStatus(schedule);
 }
 
-function telegramReady() {
-  if (!tg || !tg.initData) {
-    alert("Открой платформу через Telegram-бота @law_map_mock_bot.");
-    return false;
-  }
-
-  return true;
-}
-
-async function handleStartButton() {
-  try {
-    const status = await refreshSchedule();
-
-    if (status === "before_registration") {
-      alert(
-        `Регистрация ещё не открыта.\nНачало регистрации: ${formatDateTime(schedule.registrationStart)}`
-      );
-      return;
-    }
-
-    if (status === "registration") {
-      showScreen("registration-screen");
-      return;
-    }
-
-    if (status === "waiting") {
-      if (!participant) {
-        alert("Регистрация уже закрыта. Войти могут только зарегистрированные участники.");
-        return;
-      }
-
-      showScreen("waiting-screen");
-      startPolling();
-      return;
-    }
-
-    if (status === "running") {
-      if (!participant) {
-        alert("Регистрация закрыта. Если ты уже регистрировался, открой Mini App на том же устройстве и в том же Telegram.");
-        return;
-      }
-
-      await beginExam();
-      return;
-    }
-
-    alert("Экзамен завершён. Регистрация и выполнение заданий закрыты.");
-  } catch (error) {
-    alert(`Не удалось получить статус экзамена: ${error.message}`);
-  }
-}
-
-async function registerParticipant() {
-  if (!telegramReady()) return;
-
-  const name = $("participant-name")?.value.trim();
-  const contact = $("participant-contact")?.value.trim();
-
-  if (!name || name.length < 3) {
-    setMessage("registration-message", "Введи фамилию и имя.", true);
-    return;
-  }
-
-  if (!contact || contact.length < 3) {
-    setMessage("registration-message", "Укажи телефон или Telegram.", true);
-    return;
-  }
-
-  const button = $("continue-button");
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Регистрация...";
-  }
-
-  try {
-    const status = await refreshSchedule();
-
-    if (status !== "registration") {
-      throw new Error("Регистрация уже закрыта или ещё не началась.");
-    }
-
-    const result = await apiRequest(API.register, {
-      method: "POST",
-      body: JSON.stringify({ name, contact })
-    });
-
-    saveParticipant({
-      name,
-      contact,
-      registered: true,
-      registeredAt: new Date().toISOString()
-    });
-
-    if (result.participant?.name) {
-      participant.name = result.participant.name;
-      saveParticipant(participant);
-    }
-
-    setMessage("registration-message", "Регистрация успешно завершена.");
-
-    showScreen("waiting-screen");
-    updateWaitingScreen();
-    startPolling();
-  } catch (error) {
-    setMessage("registration-message", error.message, true);
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.innerHTML = 'Зарегистрироваться <span>→</span>';
-    }
-  }
-}
-
 function updateWaitingScreen() {
+  if (!schedule) return;
+
   if (participant?.name) {
     $("waiting-greeting").textContent =
       `${participant.name}, ты успешно зарегистрирован в LAW MAP MOCK.`;
   }
 
-  const status = getScheduleStatus(schedule || {});
+  const status = getScheduleStatus(schedule);
 
   if (status === "before_registration") {
     $("countdown").textContent =
@@ -366,7 +352,9 @@ function updateWaitingScreen() {
 }
 
 function startPolling() {
-  if (pollInterval) clearInterval(pollInterval);
+  if (pollInterval) {
+    clearInterval(pollInterval);
+  }
 
   pollInterval = setInterval(async () => {
     try {
@@ -374,16 +362,157 @@ function startPolling() {
 
       if (status === "running" && participant && !examLoaded) {
         await beginExam();
-      } else if (status === "finished" && !examLoaded) {
-        $("countdown").textContent = "Время экзамена истекло.";
       } else if (status === "waiting") {
         updateWaitingScreen();
+      } else if (status === "finished" && !examLoaded) {
+        $("countdown").textContent = "Время экзамена истекло.";
       }
     } catch (error) {
-      console.warn("Ошибка обновления статуса:", error.message);
+      console.warn(
+        "Ошибка обновления статуса:",
+        error.message
+      );
     }
   }, 5000);
 }
+
+// --------------------------------------------------
+// REGISTRATION
+// --------------------------------------------------
+
+async function handleStartButton() {
+  try {
+    const status = await refreshSchedule();
+
+    if (status === "before_registration") {
+      alert(
+        `Регистрация ещё не открыта.\nНачало регистрации: ${formatDateTime(schedule.registrationStart)}`
+      );
+
+      return;
+    }
+
+    if (status === "registration") {
+      showScreen("registration-screen");
+      return;
+    }
+
+    if (status === "waiting") {
+      if (!participant) {
+        alert(
+          "Регистрация уже закрыта. Участвовать могут только зарегистрированные участники."
+        );
+
+        return;
+      }
+
+      showScreen("waiting-screen");
+      updateWaitingScreen();
+      startPolling();
+
+      return;
+    }
+
+    if (status === "running") {
+      if (!participant) {
+        alert(
+          "Регистрация закрыта. Если ты уже регистрировался, открой Mini App через тот же Telegram-аккаунт."
+        );
+
+        return;
+      }
+
+      await beginExam();
+      return;
+    }
+
+    alert("Экзамен завершён.");
+  } catch (error) {
+    alert(
+      `Не удалось получить статус экзамена: ${error.message}`
+    );
+  }
+}
+
+async function registerParticipant() {
+  if (!telegramReady()) return;
+
+  const name = $("participant-name").value.trim();
+  const contact = $("participant-contact").value.trim();
+
+  if (!name || name.length < 3) {
+    setMessage(
+      "registration-message",
+      "Введи фамилию и имя.",
+      true
+    );
+
+    return;
+  }
+
+  if (!contact || contact.length < 3) {
+    setMessage(
+      "registration-message",
+      "Укажи телефон или Telegram.",
+      true
+    );
+
+    return;
+  }
+
+  const button = $("continue-button");
+
+  button.disabled = true;
+  button.textContent = "Регистрация...";
+
+  try {
+    const status = await refreshSchedule();
+
+    if (status !== "registration") {
+      throw new Error(
+        "Регистрация уже закрыта или ещё не началась."
+      );
+    }
+
+    const result = await apiRequest(API.register, {
+      method: "POST",
+      body: JSON.stringify({
+        name,
+        contact
+      })
+    });
+
+    saveParticipant({
+      name: result.participant?.name || name,
+      contact,
+      registered: true,
+      status: result.participant?.status || "registered"
+    });
+
+    setMessage(
+      "registration-message",
+      "Регистрация успешно завершена."
+    );
+
+    showScreen("waiting-screen");
+    updateWaitingScreen();
+    startPolling();
+
+  } catch (error) {
+    setMessage(
+      "registration-message",
+      error.message,
+      true
+    );
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Зарегистрироваться <span>→</span>';
+  }
+}
+
+// --------------------------------------------------
+// EXAM LOADING
+// --------------------------------------------------
 
 async function beginExam() {
   if (!telegramReady() || examLoaded) return;
@@ -391,8 +520,11 @@ async function beginExam() {
   try {
     const data = await apiRequest(API.questions);
 
-    if (!Array.isArray(data.questions) || data.questions.length === 0) {
-      throw new Error("Сервер пока не передал вопросы экзамена.");
+    if (!Array.isArray(data.questions) ||
+        data.questions.length === 0) {
+      throw new Error(
+        "Сервер пока не передал вопросы экзамена."
+      );
     }
 
     questions = data.questions;
@@ -400,13 +532,16 @@ async function beginExam() {
     currentQuestion = 0;
 
     if (data.serverTime) {
-      serverTimeOffset = new Date(data.serverTime).getTime() - Date.now();
+      serverTimeOffset =
+        new Date(data.serverTime).getTime() - Date.now();
     }
 
     examEndTime = new Date(data.endTime).getTime();
 
     if (!Number.isFinite(examEndTime)) {
-      throw new Error("Сервер не передал корректное время окончания экзамена.");
+      throw new Error(
+        "Сервер не передал корректное время окончания экзамена."
+      );
     }
 
     examLoaded = true;
@@ -417,18 +552,27 @@ async function beginExam() {
     }
 
     showScreen("exam-screen");
+
     renderQuestion();
     renderNavigation();
     updateProgress();
     startTimer();
+
   } catch (error) {
-    alert(`Не удалось загрузить экзамен: ${error.message}`);
+    alert(
+      `Не удалось загрузить экзамен: ${error.message}`
+    );
   }
 }
 
 function isOpenQuestion(question) {
   const type = String(question.type || "").toLowerCase();
-  return type === "open" || type === "text" || type === "written";
+
+  return [
+    "open",
+    "text",
+    "written"
+  ].includes(type);
 }
 
 function getQuestionAnswer(question) {
@@ -437,13 +581,20 @@ function getQuestionAnswer(question) {
 
 function setQuestionAnswer(question, answer) {
   answers[question.id] = answer;
+
   updateProgress();
   renderNavigation();
+
   scheduleAnswerSave(question.id, answer);
 }
 
+// --------------------------------------------------
+// QUESTION DISPLAY
+// --------------------------------------------------
+
 function renderQuestion() {
   const question = questions[currentQuestion];
+
   if (!question) return;
 
   const open = isOpenQuestion(question);
@@ -456,9 +607,12 @@ function renderQuestion() {
     `ВОПРОС ${String(number).padStart(2, "0")}`;
 
   $("question-type").textContent =
-    open ? "ОТКРЫТОЕ ЗАДАНИЕ" : "ТЕСТОВОЕ ЗАДАНИЕ";
+    open
+      ? "ОТКРЫТОЕ ЗАДАНИЕ"
+      : "ТЕСТОВОЕ ЗАДАНИЕ";
 
-  $("question-text").textContent = question.text || "Текст задания отсутствует.";
+  $("question-text").textContent =
+    question.text || "Текст задания отсутствует.";
 
   const optionsContainer = $("answer-options");
   const openWrap = $("open-answer-wrap");
@@ -467,21 +621,30 @@ function renderQuestion() {
 
   if (open) {
     openWrap.classList.remove("hidden");
-    $("open-answer").value = getQuestionAnswer(question);
     optionsContainer.classList.add("hidden");
+
+    $("open-answer").value =
+      getQuestionAnswer(question);
+
   } else {
     openWrap.classList.add("hidden");
     optionsContainer.classList.remove("hidden");
 
-    const options = Array.isArray(question.options) ? question.options : [];
+    const options = Array.isArray(question.options)
+      ? question.options
+      : [];
 
     options.forEach((option, index) => {
       const value = String(index);
-      const selected = String(getQuestionAnswer(question)) === value;
+
+      const selected =
+        String(getQuestionAnswer(question)) === value;
 
       const button = document.createElement("button");
+
       button.type = "button";
-      button.className = `answer-option${selected ? " selected" : ""}`;
+      button.className =
+        `answer-option${selected ? " selected" : ""}`;
 
       const letter = document.createElement("span");
       letter.className = "option-letter";
@@ -489,9 +652,11 @@ function renderQuestion() {
 
       const text = document.createElement("span");
       text.className = "option-text";
-      text.textContent = typeof option === "object"
-        ? (option.text || option.label || "")
-        : String(option);
+
+      text.textContent =
+        typeof option === "object"
+          ? option.text || option.label || ""
+          : String(option);
 
       button.append(letter, text);
 
@@ -514,13 +679,22 @@ function renderQuestion() {
 
 function hasAnswer(question) {
   const value = getQuestionAnswer(question);
-  return value !== null && value !== undefined && String(value).trim() !== "";
+
+  return value !== null &&
+    value !== undefined &&
+    String(value).trim() !== "";
 }
 
 function updateProgress() {
   const total = questions.length;
-  const answered = questions.filter(hasAnswer).length;
-  const percent = total ? Math.round((answered / total) * 100) : 0;
+
+  const answered = questions.filter(
+    hasAnswer
+  ).length;
+
+  const percent = total
+    ? Math.round((answered / total) * 100)
+    : 0;
 
   $("progress-percent").textContent = `${percent}%`;
   $("progress-bar").style.width = `${percent}%`;
@@ -528,20 +702,29 @@ function updateProgress() {
 
 function renderNavigation() {
   const container = $("question-navigation");
+
   container.innerHTML = "";
 
   questions.forEach((question, index) => {
     const button = document.createElement("button");
+
     button.type = "button";
     button.className = "nav-question";
     button.textContent = String(index + 1);
 
-    if (index === currentQuestion) button.classList.add("current");
-    if (hasAnswer(question)) button.classList.add("answered");
+    if (index === currentQuestion) {
+      button.classList.add("current");
+    }
+
+    if (hasAnswer(question)) {
+      button.classList.add("answered");
+    }
 
     button.addEventListener("click", async () => {
       await saveCurrentAnswer();
+
       currentQuestion = index;
+
       renderQuestion();
       renderNavigation();
     });
@@ -550,69 +733,114 @@ function renderNavigation() {
   });
 }
 
+// --------------------------------------------------
+// ANSWER SAVING
+// --------------------------------------------------
+
 async function saveAnswer(questionId, answer) {
   try {
     await apiRequest(API.answer, {
       method: "POST",
-      body: JSON.stringify({ questionId, answer })
+      body: JSON.stringify({
+        questionId,
+        answer
+      })
     });
 
-    setMessage("save-status", "Ответ сохранён.");
+    setMessage(
+      "save-status",
+      "Ответ сохранён."
+    );
+
   } catch (error) {
-    setMessage("save-status", `Не удалось сохранить ответ: ${error.message}`, true);
+    setMessage(
+      "save-status",
+      `Не удалось сохранить ответ: ${error.message}`,
+      true
+    );
   }
 }
 
 function scheduleAnswerSave(questionId, answer) {
-  if (saveTimeout) clearTimeout(saveTimeout);
+  if (saveTimeout) {
+    clearTimeout(saveTimeout);
+  }
 
   setMessage("save-status", "Сохранение...");
 
   saveTimeout = setTimeout(() => {
+    saveTimeout = null;
     saveAnswer(questionId, answer);
   }, 450);
 }
 
 async function saveCurrentAnswer() {
+  if (!examLoaded) return;
+
   if (saveTimeout) {
     clearTimeout(saveTimeout);
     saveTimeout = null;
   }
 
   const question = questions[currentQuestion];
+
   if (!question) return;
 
   if (isOpenQuestion(question)) {
-    const value = $("open-answer").value;
-    answers[question.id] = value;
+    answers[question.id] = $("open-answer").value;
   }
 
-  await saveAnswer(question.id, getQuestionAnswer(question));
+  await saveAnswer(
+    question.id,
+    getQuestionAnswer(question)
+  );
 }
 
-function goNext() {
-  if (currentQuestion < questions.length - 1) {
-    saveCurrentAnswer();
-    currentQuestion++;
-    renderQuestion();
-    renderNavigation();
+// --------------------------------------------------
+// QUESTION NAVIGATION
+// --------------------------------------------------
+
+async function goNext() {
+  if (currentQuestion >= questions.length - 1) {
+    return;
   }
+
+  await saveCurrentAnswer();
+
+  currentQuestion++;
+
+  renderQuestion();
+  renderNavigation();
 }
 
-function goPrevious() {
-  if (currentQuestion > 0) {
-    saveCurrentAnswer();
-    currentQuestion--;
-    renderQuestion();
-    renderNavigation();
+async function goPrevious() {
+  if (currentQuestion <= 0) {
+    return;
   }
+
+  await saveCurrentAnswer();
+
+  currentQuestion--;
+
+  renderQuestion();
+  renderNavigation();
 }
+
+// --------------------------------------------------
+// TIMER
+// --------------------------------------------------
 
 function startTimer() {
-  if (timerInterval) clearInterval(timerInterval);
+  if (timerInterval) {
+    clearInterval(timerInterval);
+  }
 
   updateTimer();
-  timerInterval = setInterval(updateTimer, 1000);
+
+  timerInterval = setInterval(
+    updateTimer,
+    1000
+  );
 }
 
 function updateTimer() {
@@ -628,14 +856,22 @@ function updateTimer() {
   if (remaining <= 0) {
     clearInterval(timerInterval);
     timerInterval = null;
+
     finishExam(true);
   }
 }
 
+// --------------------------------------------------
+// FINISH EXAM
+// --------------------------------------------------
+
 function openFinishModal() {
   if (!examLoaded || isFinishing) return;
 
-  const answered = questions.filter(hasAnswer).length;
+  const answered = questions.filter(
+    hasAnswer
+  ).length;
+
   const empty = questions.length - answered;
 
   $("confirm-message").textContent =
@@ -652,10 +888,13 @@ async function finishExam(automatic = false) {
   if (!examLoaded || isFinishing) return;
 
   isFinishing = true;
+
   closeFinishModal();
 
-  if (timerInterval) clearInterval(timerInterval);
-  if (saveTimeout) clearTimeout(saveTimeout);
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
 
   try {
     await saveCurrentAnswer();
@@ -665,9 +904,8 @@ async function finishExam(automatic = false) {
       body: JSON.stringify({})
     });
 
-    certificateSerial = result.certificateSerial || null;
-
-    showResult();
+    certificateSerial =
+      result.certificateSerial || null;
 
     if (certificateSerial) {
       localStorage.setItem(
@@ -676,36 +914,60 @@ async function finishExam(automatic = false) {
       );
     }
 
+    showResult();
+
     if (result.certificateUrl) {
       prepareCertificateDownload(result.certificateUrl);
-    } else {
-      $("certificate-status").textContent =
-        "Экзамен завершён. Сертификат подготавливается.";
     }
 
     if (automatic) {
       $("result-greeting").textContent =
         "Время экзамена истекло. Твои ответы отправлены.";
     }
+
   } catch (error) {
     isFinishing = false;
-    alert(`Не удалось завершить экзамен: ${error.message}`);
+
+    alert(
+      `Не удалось завершить экзамен: ${error.message}`
+    );
   }
 }
 
 function showResult() {
   const total = questions.length;
-  const answered = questions.filter(hasAnswer).length;
-  const tests = questions.filter(q => !isOpenQuestion(q));
-  const open = questions.filter(isOpenQuestion);
 
-  const testAnswered = tests.filter(hasAnswer).length;
-  const openAnswered = open.filter(hasAnswer).length;
+  const answered = questions.filter(
+    hasAnswer
+  ).length;
 
-  $("result-answered").textContent = `${answered} / ${total}`;
-  $("result-tests").textContent = `${testAnswered} / ${tests.length}`;
-  $("result-open").textContent = `${openAnswered} / ${open.length}`;
-  $("result-empty").textContent = String(total - answered);
+  const tests = questions.filter(
+    q => !isOpenQuestion(q)
+  );
+
+  const opens = questions.filter(
+    isOpenQuestion
+  );
+
+  const testAnswered = tests.filter(
+    hasAnswer
+  ).length;
+
+  const openAnswered = opens.filter(
+    hasAnswer
+  ).length;
+
+  $("result-answered").textContent =
+    `${answered} / ${total}`;
+
+  $("result-tests").textContent =
+    `${testAnswered} / ${tests.length}`;
+
+  $("result-open").textContent =
+    `${openAnswered} / ${opens.length}`;
+
+  $("result-empty").textContent =
+    String(total - answered);
 
   if (participant?.name) {
     $("result-greeting").textContent =
@@ -721,17 +983,23 @@ function showResult() {
   }
 
   examLoaded = false;
+
   showScreen("result-screen");
 }
 
+// --------------------------------------------------
+// CERTIFICATE
+// --------------------------------------------------
+
 async function prepareCertificateDownload(url) {
   const link = $("certificate-download");
+
   if (!link) return;
 
   link.classList.remove("hidden");
   link.href = "#";
 
-  link.onclick = async (event) => {
+  link.onclick = async event => {
     event.preventDefault();
 
     try {
@@ -740,21 +1008,33 @@ async function prepareCertificateDownload(url) {
       });
 
       if (!response.ok) {
-        throw new Error("Не удалось получить PDF сертификата.");
+        throw new Error(
+          "Не удалось получить PDF сертификата."
+        );
       }
 
       const blob = await response.blob();
+
       const objectUrl = URL.createObjectURL(blob);
 
-      const downloadLink = document.createElement("a");
+      const downloadLink =
+        document.createElement("a");
+
       downloadLink.href = objectUrl;
-      downloadLink.download = `LAW_MAP_MOCK_${certificateSerial || "certificate"}.pdf`;
+
+      downloadLink.download =
+        `LAW_MAP_MOCK_${certificateSerial || "certificate"}.pdf`;
 
       document.body.appendChild(downloadLink);
+
       downloadLink.click();
       downloadLink.remove();
 
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+      setTimeout(
+        () => URL.revokeObjectURL(objectUrl),
+        30000
+      );
+
     } catch (error) {
       alert(error.message);
     }
@@ -762,64 +1042,100 @@ async function prepareCertificateDownload(url) {
 }
 
 function restoreCertificate() {
-  const serial = localStorage.getItem(`${STORAGE_KEY}_certificate`);
+  const serial = localStorage.getItem(
+    `${STORAGE_KEY}_certificate`
+  );
+
   if (!serial) return;
 
   certificateSerial = serial;
-  $("certificate-serial").textContent = `Серийный номер: ${serial}`;
+
+  $("certificate-serial").textContent =
+    `Серийный номер: ${serial}`;
+
   $("certificate-status").textContent =
-    "Сертификат был создан ранее. Для повторного получения потребуется восстановление сессии.";
+    "Сертификат был создан ранее.";
 }
 
+// --------------------------------------------------
+// EVENT LISTENERS
+// --------------------------------------------------
+
 function attachEvents() {
-  $("start-button")?.addEventListener("click", handleStartButton);
+  $("start-button")?.addEventListener(
+    "click",
+    handleStartButton
+  );
 
   $("back-button")?.addEventListener("click", () => {
     showScreen("home-screen");
   });
 
-  $("brand-home")?.addEventListener("click", (event) => {
+  $("brand-home")?.addEventListener("click", event => {
     event.preventDefault();
     showScreen("home-screen");
   });
 
-  $("continue-button")?.addEventListener("click", registerParticipant);
+  $("continue-button")?.addEventListener(
+    "click",
+    registerParticipant
+  );
 
-  $("prev-button")?.addEventListener("click", goPrevious);
-  $("next-button")?.addEventListener("click", goNext);
+  $("prev-button")?.addEventListener(
+    "click",
+    goPrevious
+  );
+
+  $("next-button")?.addEventListener(
+    "click",
+    goNext
+  );
 
   $("open-answer")?.addEventListener("input", () => {
     const question = questions[currentQuestion];
+
     if (!question) return;
 
-    setQuestionAnswer(question, $("open-answer").value);
+    setQuestionAnswer(
+      question,
+      $("open-answer").value
+    );
   });
 
-  $("finish-button")?.addEventListener("click", openFinishModal);
-  $("finish-button-mobile")?.addEventListener("click", openFinishModal);
+  $("finish-button")?.addEventListener(
+    "click",
+    openFinishModal
+  );
 
-  $("cancel-finish")?.addEventListener("click", closeFinishModal);
+  $("finish-button-mobile")?.addEventListener(
+    "click",
+    openFinishModal
+  );
 
-  $("confirm-finish")?.addEventListener("click", () => {
-    finishExam(false);
-  });
+  $("cancel-finish")?.addEventListener(
+    "click",
+    closeFinishModal
+  );
+
+  $("confirm-finish")?.addEventListener(
+    "click",
+    () => finishExam(false)
+  );
 
   $("home-button")?.addEventListener("click", () => {
     showScreen("home-screen");
   });
 
-  $("confirm-modal")?.addEventListener("click", (event) => {
-    if (event.target === $("confirm-modal")) closeFinishModal();
-  });
-
-  window.addEventListener("beforeunload", () => {
-    const question = questions[currentQuestion];
-
-    if (question && isOpenQuestion(question)) {
-      answers[question.id] = $("open-answer").value;
+  $("confirm-modal")?.addEventListener("click", event => {
+    if (event.target === $("confirm-modal")) {
+      closeFinishModal();
     }
   });
 }
+
+// --------------------------------------------------
+// APPLICATION INITIALIZATION
+// --------------------------------------------------
 
 async function initializeApp() {
   if (tg) {
@@ -833,35 +1149,102 @@ async function initializeApp() {
   }
 
   attachEvents();
+
   participant = getSavedParticipant();
 
   await loadConfig();
 
+  if (!tg?.initData) {
+    restoreCertificate();
+    return;
+  }
+
   try {
     const status = await refreshSchedule();
 
-    if (participant?.registered) {
-      if (status === "running") {
-        await beginExam();
-        return;
-      }
+    // Получаем актуальную регистрацию с сервера
+    const account = await apiRequest(API.participant);
 
-      if (status === "waiting") {
-        showScreen("waiting-screen");
-        updateWaitingScreen();
-        startPolling();
-        return;
-      }
+    if (!account.registered || !account.participant) {
+      participant = null;
 
-      if (status === "finished") {
-        $("countdown").textContent = "Экзамен завершён.";
-      }
+      localStorage.removeItem(STORAGE_KEY);
+
+      restoreCertificate();
+      return;
     }
-  } catch (error) {
-    console.warn("Не удалось получить статус экзамена:", error.message);
-  }
 
-  restoreCertificate();
+    participant = {
+      ...account.participant,
+      registered: true
+    };
+
+    saveParticipant(participant);
+
+    // Участник уже завершил экзамен
+    if (participant.status === "completed") {
+      certificateSerial =
+        participant.certificateSerial || null;
+
+      $("result-greeting").textContent =
+        `${participant.name}, экзамен уже завершён.`;
+
+      $("result-answered").textContent = "—";
+      $("result-tests").textContent = "—";
+      $("result-open").textContent = "—";
+      $("result-empty").textContent = "—";
+
+      $("certificate-status").textContent =
+        "Твой сертификат уже создан.";
+
+      if (certificateSerial) {
+        $("certificate-serial").textContent =
+          `Серийный номер: ${certificateSerial}`;
+
+        prepareCertificateDownload(
+          `/api/certificate/download/${encodeURIComponent(certificateSerial)}`
+        );
+      }
+
+      showScreen("result-screen");
+      return;
+    }
+
+    // Экзамен уже идёт
+    if (status === "running") {
+      await beginExam();
+      return;
+    }
+
+    // Ожидание старта
+    if (status === "waiting" ||
+        status === "before_registration" ||
+        status === "registration") {
+      showScreen("waiting-screen");
+
+      updateWaitingScreen();
+      startPolling();
+
+      return;
+    }
+
+    if (status === "finished") {
+      showScreen("waiting-screen");
+
+      $("countdown").textContent =
+        "Экзамен завершён.";
+
+      return;
+    }
+
+  } catch (error) {
+    console.warn(
+      "Не удалось восстановить участника:",
+      error.message
+    );
+
+    restoreCertificate();
+  }
 }
 
 initializeApp();
