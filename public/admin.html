@@ -5,601 +5,266 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101b33">
-  <title>Администрирование — LAW MAP MOCK</title>
+  <title>LAW MAP MOCK — Администрирование</title>
   <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
+<div class="admin-shell">
 
-  <!-- LOGIN -->
-  <div id="login-screen" class="login-screen">
+  <section id="login-screen" class="login-screen">
     <div class="login-card">
-      <div class="brand-mark">LM</div>
-      <div class="eyebrow">LAW BASICS · ADMINISTRATION</div>
-      <h1>Панель управления</h1>
-      <p>Войдите, чтобы управлять экзаменационной платформой.</p>
-
+      <div class="login-brand">LAW MAP <span>MOCK</span></div>
+      <h1>Панель администратора</h1>
+      <p>Войдите для управления экзаменом и результатами.</p>
       <form id="login-form">
         <label for="admin-password">Пароль администратора</label>
-        <input id="admin-password" type="password"
-          placeholder="Введите пароль" required
-          autocomplete="current-password">
-        <button class="primary-button full-button"
-          type="submit" id="login-button">
-          Войти в панель <span>→</span>
-        </button>
-        <div id="login-error" class="error-message"></div>
+        <input id="admin-password" type="password" required autocomplete="current-password">
+        <button class="button primary" type="submit">Войти</button>
+        <p id="login-error" class="error-message"></p>
       </form>
-
-      <a class="back-home" href="/">← Вернуться на сайт</a>
     </div>
-  </div>
+  </section>
 
-  <!-- ADMIN APPLICATION -->
   <div id="admin-app" class="admin-app hidden">
-
     <aside class="sidebar">
-      <a class="sidebar-brand" href="/admin">
-        <span class="brand-mark">LM</span>
-        <span>
-          <strong>LAW MAP</strong>
-          <small>ADMIN PANEL</small>
-        </span>
-      </a>
-
-      <div class="sidebar-label">УПРАВЛЕНИЕ</div>
-
-      <button class="nav-link active" data-page="overview">
-        <span>▦</span> Обзор
-      </button>
-
-      <button class="nav-link" data-page="questions">
-        <span>▤</span> База вопросов
-      </button>
-
-      <button class="nav-link" data-page="import">
-        <span>⇧</span> Импорт PDF
-      </button>
-
-      <button class="nav-link" data-page="participants">
-        <span>♙</span> Участники
-      </button>
-
-      <button class="nav-link" data-page="results">
-        <span>▥</span> Результаты
-      </button>
-
-      <button class="nav-link" data-page="certificates">
-        <span>♧</span> Сертификаты
-      </button>
-
-      <button class="nav-link" data-page="schedule">
-        <span>◷</span> Расписание
-      </button>
-
-      <div class="sidebar-bottom">
-        <div class="admin-profile">
-          <div class="profile-avatar">A</div>
-          <div>
-            <strong>Администратор</strong>
-            <small>Полный доступ</small>
-          </div>
-        </div>
-        <button id="logout-button" class="logout-button">
-          ↪ Выйти из аккаунта
-        </button>
+      <div class="sidebar-brand">
+        <strong>LAW MAP</strong>
+        <span>MOCK ADMIN</span>
       </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-button active" data-page="overview">Обзор</button>
+        <button class="nav-button" data-page="questions">Задания</button>
+        <button class="nav-button" data-page="import">Импорт PDF</button>
+        <button class="nav-button" data-page="participants">Участники</button>
+        <button class="nav-button" data-page="results">Проверка и результаты</button>
+        <button class="nav-button" data-page="certificates">Сертификаты</button>
+        <button class="nav-button" data-page="schedule">Расписание</button>
+      </nav>
+
+      <button id="logout-button" class="logout-button">Выйти</button>
     </aside>
 
-    <main class="main-content">
+    <main class="admin-main">
 
-      <header class="main-header">
+      <header class="admin-topbar">
         <div>
-          <div class="eyebrow">LAW MAP MOCK / CONTROL CENTER</div>
+          <span class="eyebrow">LAW MAP MOCK / ADMINISTRATION</span>
           <h1 id="page-title">Обзор</h1>
         </div>
-        <a href="/" class="site-link">Открыть платформу ↗</a>
+        <span id="admin-status" class="status-badge">Администратор</span>
       </header>
 
       <!-- OVERVIEW -->
-      <section id="overview-page" class="admin-page">
-
-        <div class="welcome-panel">
-          <div>
-            <div class="eyebrow">АДМИНИСТРАТИВНАЯ ПАНЕЛЬ</div>
-            <h2>Добро пожаловать!</h2>
-            <p>
-              Управляй экзаменационной платформой LAW MAP MOCK,
-              участниками, вопросами и результатами.
-            </p>
-          </div>
-          <div class="welcome-symbol">LM</div>
-        </div>
-
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">СТАТИСТИКА</span>
-            <h2>Общие показатели</h2>
-          </div>
-          <button class="text-button" id="refresh-stats">↻ Обновить</button>
-        </div>
-
+      <section id="page-overview" class="page active">
         <div class="stats-grid">
-          <article class="metric-card">
-            <span class="metric-icon gold">▤</span>
-            <span class="metric-label">Всего вопросов</span>
-            <strong id="stat-questions">0</strong>
-            <small>В базе заданий</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-icon blue">▣</span>
-            <span class="metric-label">Тестовые вопросы</span>
-            <strong id="stat-tests">0</strong>
-            <small>С вариантами ответа</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-icon purple">✎</span>
-            <span class="metric-label">Открытые вопросы</span>
-            <strong id="stat-open">0</strong>
-            <small>С критериями проверки</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-icon green">♙</span>
-            <span class="metric-label">Участники</span>
-            <strong id="stat-participants">0</strong>
-            <small>Зарегистрировано</small>
-          </article>
+          <article class="stat-card"><span>Всего заданий</span><strong id="stat-questions">0</strong></article>
+          <article class="stat-card"><span>Тестовых</span><strong id="stat-tests">0</strong></article>
+          <article class="stat-card"><span>Открытых</span><strong id="stat-open">0</strong></article>
+          <article class="stat-card"><span>Участников</span><strong id="stat-participants">0</strong></article>
+          <article class="stat-card"><span>Завершили экзамен</span><strong id="stat-completed">0</strong></article>
+          <article class="stat-card"><span>Опубликовано</span><strong id="stat-published">0</strong></article>
+          <article class="stat-card"><span>Ожидают проверки</span><strong id="stat-pending">0</strong></article>
         </div>
 
-        <div class="stats-grid secondary-stats">
-          <article class="metric-card">
-            <span class="metric-label">Завершили экзамен</span>
-            <strong id="stat-completed">0</strong>
-            <small>Завершённые попытки</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-label">В процессе</span>
-            <strong id="stat-progress">0</strong>
-            <small>Активные попытки</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-label">Сертификаты</span>
-            <strong id="stat-certificates">0</strong>
-            <small>Выданные участникам</small>
-          </article>
-
-          <article class="metric-card">
-            <span class="metric-label">Всего результатов</span>
-            <strong id="stat-results">0</strong>
-            <small>Сохранённые записи</small>
-          </article>
-        </div>
-
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">ЭКЗАМЕН</span>
-            <h2>Состояние платформы</h2>
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Состояние экзамена</h2>
+            <span id="dashboard-status-badge" class="status-badge">Загрузка</span>
           </div>
-        </div>
-
-        <div class="form-card">
-          <div class="schedule-status-row">
-            <div>
-              <span class="metric-label">Текущий статус</span>
-              <h2 id="dashboard-exam-status">Загрузка...</h2>
-            </div>
-            <span id="dashboard-status-badge" class="status-badge">
-              Проверка
-            </span>
+          <div class="details-grid">
+            <div><span>Статус</span><strong id="dashboard-exam-status">—</strong></div>
+            <div><span>Начало регистрации</span><strong id="dashboard-registration-start">—</strong></div>
+            <div><span>Окончание регистрации</span><strong id="dashboard-registration-end">—</strong></div>
+            <div><span>Начало экзамена</span><strong id="dashboard-exam-start">—</strong></div>
+            <div><span>Продолжительность</span><strong id="dashboard-duration">—</strong></div>
           </div>
-
-          <div class="schedule-grid">
-            <div>
-              <span>Начало регистрации</span>
-              <strong id="dashboard-registration-start">—</strong>
-            </div>
-            <div>
-              <span>Окончание регистрации</span>
-              <strong id="dashboard-registration-end">—</strong>
-            </div>
-            <div>
-              <span>Начало экзамена</span>
-              <strong id="dashboard-exam-start">—</strong>
-            </div>
-            <div>
-              <span>Продолжительность</span>
-              <strong id="dashboard-duration">90 минут</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">БЫСТРЫЙ ДОСТУП</span>
-            <h2>Основные действия</h2>
-          </div>
-        </div>
-
-        <div class="quick-grid">
-          <button class="quick-card" data-page="questions">
-            <span class="quick-icon">＋</span>
-            <strong>Добавить вопрос</strong>
-            <small>Создать тестовое или открытое задание</small>
-            <span class="quick-arrow">→</span>
-          </button>
-
-          <button class="quick-card" data-page="participants">
-            <span class="quick-icon">♙</span>
-            <strong>Участники</strong>
-            <small>Посмотреть список регистраций</small>
-            <span class="quick-arrow">→</span>
-          </button>
-
-          <button class="quick-card" data-page="import">
-            <span class="quick-icon">⇧</span>
-            <strong>Импорт PDF</strong>
-            <small>Загрузить документ с вопросами</small>
-            <span class="quick-arrow">→</span>
-          </button>
-
-          <button class="quick-card" data-page="results">
-            <span class="quick-icon">▥</span>
-            <strong>Результаты</strong>
-            <small>Посмотреть завершённые попытки</small>
-            <span class="quick-arrow">→</span>
-          </button>
         </div>
       </section>
 
       <!-- QUESTIONS -->
-      <section id="questions-page" class="admin-page hidden">
-        <div class="section-title questions-heading">
-          <div>
-            <span class="eyebrow">КОНТЕНТ ЭКЗАМЕНА</span>
-            <h2>База вопросов</h2>
-            <p>Создавай и редактируй задания для экзамена.</p>
+      <section id="page-questions" class="page">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Банк заданий</h2>
+            <button id="add-question-button" class="button primary">Добавить задание</button>
           </div>
-          <button class="primary-button" id="new-question-button">
-            ＋ Добавить вопрос
-          </button>
+
+          <div id="questions-list" class="data-list"></div>
         </div>
 
-        <div class="question-summary">
-          <div>
-            <span>Всего заданий</span>
-            <strong id="question-total">0</strong>
-          </div>
-          <div>
-            <span>Тестовые</span>
-            <strong id="question-test-total">0</strong>
-          </div>
-          <div>
-            <span>Открытые</span>
-            <strong id="question-open-total">0</strong>
-          </div>
-        </div>
-
-        <div id="question-form-card" class="form-card hidden">
-          <div class="form-card-heading">
-            <div>
-              <span class="eyebrow">РЕДАКТОР ЗАДАНИЙ</span>
-              <h2 id="question-form-title">Новое задание</h2>
-            </div>
-            <button id="close-question-form" class="icon-button"
-              type="button">×</button>
-          </div>
-
+        <div id="question-form-card" class="panel hidden">
+          <h2 id="question-form-title">Новое задание</h2>
           <form id="question-form">
+            <input type="hidden" id="question-id">
+
             <label for="question-type">Тип задания</label>
             <select id="question-type">
-              <option value="test">Тестовое задание</option>
-              <option value="open">Открытое задание</option>
+              <option value="test">Тестовое</option>
+              <option value="open">Открытое</option>
             </select>
 
             <label for="question-text">Текст задания</label>
-            <textarea id="question-text" rows="4"
-              placeholder="Введите полный текст вопроса..." required></textarea>
+            <textarea id="question-text" rows="5" required></textarea>
 
-            <div id="test-fields">
-              <label for="question-options">Варианты ответа</label>
-              <textarea id="question-options" rows="5"
-                placeholder="Каждый вариант — с новой строки&#10;Вариант A&#10;Вариант B&#10;Вариант C&#10;Вариант D"></textarea>
+            <div id="question-options-wrap">
+              <label for="question-options">Варианты ответа (каждый с новой строки)</label>
+              <textarea id="question-options" rows="5"></textarea>
 
-              <label for="correct-answer">Правильный вариант</label>
-              <select id="correct-answer">
-                <option value="0">A — первый вариант</option>
-                <option value="1">B — второй вариант</option>
-                <option value="2">C — третий вариант</option>
-                <option value="3">D — четвёртый вариант</option>
-              </select>
+              <label for="correct-answer">Номер правильного варианта (начиная с 1)</label>
+              <input id="correct-answer" type="number" min="1" value="1">
 
-              <label for="question-explanation">Пояснение (необязательно)</label>
-              <textarea id="question-explanation" rows="2"
-                placeholder="Почему этот ответ правильный?"></textarea>
+              <label for="question-explanation">Объяснение</label>
+              <textarea id="question-explanation" rows="3"></textarea>
             </div>
 
-            <div id="open-fields" class="hidden">
+            <div id="question-open-wrap" class="hidden">
               <label for="question-rubric">Критерии проверки</label>
-              <textarea id="question-rubric" rows="4"
-                placeholder="Какие элементы должен содержать правильный ответ?"></textarea>
+              <textarea id="question-rubric" rows="4"></textarea>
 
-              <label for="question-expected">Эталонный ответ (необязательно)</label>
-              <textarea id="question-expected" rows="3"
-                placeholder="Пример правильного ответа..."></textarea>
+              <label for="question-expected">Ожидаемый ответ</label>
+              <textarea id="question-expected" rows="3"></textarea>
 
               <label for="question-points">Максимальный балл</label>
-              <input id="question-points" type="number"
-                min="1" max="100" value="1">
+              <input id="question-points" type="number" min="1" max="100" value="1">
             </div>
-
-            <div id="form-error" class="error-message"></div>
 
             <div class="form-actions">
-              <button class="secondary-button" id="cancel-question"
-                type="button">Отмена</button>
-              <button class="primary-button" type="submit" id="save-question">
-                Сохранить задание
-              </button>
+              <button class="button primary" type="submit">Сохранить</button>
+              <button id="cancel-question" class="button secondary" type="button">Отмена</button>
             </div>
+            <p id="question-form-message" class="form-message"></p>
           </form>
-        </div>
-
-        <div class="list-toolbar">
-          <div>
-            <h3>Список заданий</h3>
-            <span id="question-list-caption">Загрузка...</span>
-          </div>
-          <select id="question-filter">
-            <option value="all">Все типы</option>
-            <option value="test">Тестовые</option>
-            <option value="open">Открытые</option>
-          </select>
-        </div>
-
-        <div id="questions-list" class="questions-list">
-          <div class="empty-state">Загрузка вопросов...</div>
         </div>
       </section>
 
       <!-- PDF IMPORT -->
-      <section id="import-page" class="admin-page hidden">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">ЗАГРУЗКА МАТЕРИАЛОВ</span>
-            <h2>Импорт вопросов из PDF</h2>
-            <p>Загрузи документ и проверь извлечённый текст.</p>
-          </div>
-        </div>
-
-        <div class="form-card">
-          <h2>Выбрать PDF-документ</h2>
-          <p class="muted-text">
-            Поддерживаются текстовые PDF-файлы размером до 15 МБ.
-          </p>
+      <section id="page-import" class="page">
+        <div class="panel">
+          <h2>Импорт заданий из PDF</h2>
+          <p>Загрузите PDF для извлечения текста. Перед добавлением проверьте структуру вопросов и ответы.</p>
 
           <form id="pdf-import-form">
             <label for="pdf-file">PDF-файл</label>
-            <input id="pdf-file" type="file"
-              accept="application/pdf,.pdf" required>
-
-            <div id="pdf-import-error" class="error-message"></div>
-
-            <button class="primary-button" id="pdf-upload-button"
-              type="submit">Загрузить и извлечь текст</button>
+            <input id="pdf-file" type="file" accept="application/pdf" required>
+            <button id="pdf-upload-button" class="button primary" type="submit">Извлечь текст</button>
           </form>
+
+          <p id="pdf-import-error" class="error-message"></p>
         </div>
 
-        <div id="pdf-preview-card" class="form-card hidden">
-          <div class="form-card-heading">
-            <div>
-              <span class="eyebrow">ПРЕДВАРИТЕЛЬНЫЙ ПРОСМОТР</span>
-              <h2>Извлечённый текст</h2>
-            </div>
-            <span id="pdf-page-count" class="status-badge">—</span>
-          </div>
-
-          <p class="muted-text">
-            Это извлечённый текст, а не автоматически распознанные вопросы.
-            Проверь его перед подготовкой заданий.
-          </p>
-
-          <textarea id="pdf-extracted-text" rows="18"
-            readonly></textarea>
-        </div>
-
-        <div class="info-panel">
-          <strong>Важно</strong>
-          <p>
-            Система пока не распознаёт автоматически правильные ответы
-            и структуру заданий. После извлечения текста вопросы нужно
-            проверить и внести в базу.
-          </p>
+        <div id="pdf-preview-card" class="panel hidden">
+          <h2>Предпросмотр</h2>
+          <p>Страниц: <strong id="pdf-page-count">0</strong></p>
+          <textarea id="pdf-extracted-text" rows="18" readonly></textarea>
         </div>
       </section>
 
       <!-- PARTICIPANTS -->
-      <section id="participants-page" class="admin-page hidden">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">РЕГИСТРАЦИИ</span>
+      <section id="page-participants" class="page">
+        <div class="panel">
+          <div class="panel-heading">
             <h2>Участники</h2>
-            <p>Список пользователей, зарегистрированных на экзамен.</p>
+            <button id="refresh-participants" class="button secondary">Обновить</button>
           </div>
-          <button class="text-button" id="refresh-participants">↻ Обновить</button>
-        </div>
-
-        <div class="question-summary">
-          <div>
-            <span>Всего участников</span>
-            <strong id="participants-total">0</strong>
-          </div>
-          <div>
-            <span>Завершили</span>
-            <strong id="participants-completed">0</strong>
-          </div>
-          <div>
-            <span>В процессе</span>
-            <strong id="participants-progress">0</strong>
-          </div>
-        </div>
-
-        <div class="list-toolbar">
-          <div>
-            <h3>Список участников</h3>
-            <span>Данные регистрации</span>
-          </div>
-          <input id="participant-search" type="search"
-            placeholder="Поиск по имени...">
-        </div>
-
-        <div id="participants-list" class="data-list">
-          <div class="empty-state">Загрузка участников...</div>
+          <input id="participant-search" type="search" placeholder="Поиск участника...">
+          <div id="participants-list" class="data-list"></div>
         </div>
       </section>
 
       <!-- RESULTS -->
-      <section id="results-page" class="admin-page hidden">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">ЭКЗАМЕНАЦИОННЫЕ ДАННЫЕ</span>
-            <h2>Результаты</h2>
-            <p>Сохранённые ответы и завершённые попытки.</p>
-          </div>
-          <button class="text-button" id="refresh-results">↻ Обновить</button>
-        </div>
-
-        <div class="info-panel">
-          <strong>Обрати внимание</strong>
-          <p>
-            Открытые ответы доступны для просмотра. Автоматическая
-            проверка открытых ответов и выставление баллов пока
-            не реализованы.
-          </p>
-        </div>
-
-        <div class="list-toolbar">
-          <div>
-            <h3>Попытки участников</h3>
-            <span id="results-caption">Загрузка результатов...</span>
-          </div>
-        </div>
-
-        <div id="results-list" class="data-list">
-          <div class="empty-state">Загрузка результатов...</div>
-        </div>
-
-        <div id="result-detail" class="form-card hidden">
-          <div class="form-card-heading">
+      <section id="page-results" class="page">
+        <div class="panel">
+          <div class="panel-heading">
             <div>
-              <span class="eyebrow">ПРОСМОТР ПОПЫТКИ</span>
+              <h2>Проверка и публикация</h2>
+              <p id="results-caption">Сначала проверьте все открытые ответы.</p>
+            </div>
+            <button id="refresh-results" class="button secondary">Обновить</button>
+          </div>
+
+          <div class="notice">
+            <strong>Порядок работы</strong>
+            <p>1. Откройте работу каждого участника.</p>
+            <p>2. Проверьте 10 открытых ответов и выставьте баллы.</p>
+            <p>3. Выполните предварительный расчёт.</p>
+            <p>4. Проверьте результаты и отдельно подтвердите публикацию.</p>
+          </div>
+
+          <div id="results-list" class="data-list"></div>
+        </div>
+
+        <div id="result-detail" class="panel hidden">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">ПРОВЕРКА РАБОТЫ</span>
               <h2 id="result-detail-name">Участник</h2>
             </div>
-            <button id="close-result-detail"
-              class="icon-button" type="button">×</button>
+            <button id="close-result-detail" class="button secondary">Закрыть</button>
           </div>
+
           <div id="result-detail-content"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Предварительный расчёт</h2>
+              <p>Результаты не видны участникам до публикации.</p>
+            </div>
+            <button id="calculate-results" class="button primary">Рассчитать</button>
+          </div>
+
+          <div id="calculation-message" class="form-message"></div>
+          <div id="calculation-results"></div>
+
+          <div id="publish-area" class="hidden">
+            <div class="notice warning">
+              <strong>Внимание!</strong>
+              <p>Публикация откроет итоговые баллы участникам и сформирует сертификаты.</p>
+            </div>
+            <label class="confirm-label">
+              <input type="checkbox" id="publish-confirm">
+              Я проверил предварительные результаты и подтверждаю публикацию.
+            </label>
+            <button id="publish-results" class="button danger" disabled>
+              Опубликовать результаты
+            </button>
+          </div>
         </div>
       </section>
 
       <!-- CERTIFICATES -->
-      <section id="certificates-page" class="admin-page hidden">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">ПОДТВЕРЖДЕНИЕ УЧАСТИЯ</span>
+      <section id="page-certificates" class="page">
+        <div class="panel">
+          <div class="panel-heading">
             <h2>Сертификаты</h2>
-            <p>Информация о сертификатах завершивших экзамен участников.</p>
+            <button id="refresh-certificates" class="button secondary">Обновить</button>
           </div>
-          <button class="text-button" id="refresh-certificates">↻ Обновить</button>
-        </div>
-
-        <div class="info-panel">
-          <strong>Автоматическая выдача</strong>
-          <p>
-            Сертификат формируется после завершения экзамена.
-            Участник получает PDF в Telegram, если доставка доступна.
-          </p>
-        </div>
-
-        <div class="list-toolbar">
-          <div>
-            <h3>Выданные сертификаты</h3>
-            <span id="certificates-caption">Загрузка...</span>
-          </div>
-        </div>
-
-        <div id="certificates-list" class="data-list">
-          <div class="empty-state">Загрузка сертификатов...</div>
+          <p id="certificates-caption">Сертификаты формируются после публикации результатов.</p>
+          <div id="certificates-list" class="data-list"></div>
         </div>
       </section>
 
       <!-- SCHEDULE -->
-      <section id="schedule-page" class="admin-page hidden">
-        <div class="section-title">
-          <div>
-            <span class="eyebrow">РАСПИСАНИЕ</span>
-            <h2>Экзаменационный график</h2>
-            <p>Текущее расписание общего экзамена.</p>
+      <section id="page-schedule" class="page">
+        <div class="panel">
+          <h2>Расписание экзамена</h2>
+          <div class="details-grid">
+            <div><span>Статус</span><strong id="schedule-status">—</strong></div>
+            <div><span>Начало регистрации</span><strong id="schedule-registration-start">—</strong></div>
+            <div><span>Окончание регистрации</span><strong id="schedule-registration-end">—</strong></div>
+            <div><span>Начало экзамена</span><strong id="schedule-exam-start">—</strong></div>
+            <div><span>Продолжительность</span><strong id="schedule-duration">—</strong></div>
           </div>
-          <button class="text-button" id="refresh-schedule">↻ Обновить</button>
-        </div>
-
-        <div class="form-card">
-          <div class="schedule-status-row">
-            <div>
-              <span class="metric-label">Текущий статус</span>
-              <h2 id="schedule-status-title">Загрузка...</h2>
-            </div>
-            <span id="schedule-status-badge" class="status-badge">
-              Проверка
-            </span>
-          </div>
-
-          <div class="schedule-grid">
-            <div>
-              <span>Открытие регистрации</span>
-              <strong id="schedule-registration-start">—</strong>
-            </div>
-            <div>
-              <span>Закрытие регистрации</span>
-              <strong id="schedule-registration-end">—</strong>
-            </div>
-            <div>
-              <span>Начало экзамена</span>
-              <strong id="schedule-exam-start">—</strong>
-            </div>
-            <div>
-              <span>Окончание экзамена</span>
-              <strong id="schedule-exam-end">—</strong>
-            </div>
-            <div>
-              <span>Продолжительность</span>
-              <strong id="schedule-duration">—</strong>
-            </div>
-            <div>
-              <span>Время сервера</span>
-              <strong id="schedule-server-time">—</strong>
-            </div>
-          </div>
-        </div>
-
-        <div class="info-panel">
-          <strong>Автоматический старт</strong>
-          <p>
-            Экзамен начнётся автоматически в установленное время.
-            Ручной запуск из админ-панели не предусмотрен.
-            Регистрация также закрывается автоматически по расписанию.
-          </p>
+          <p class="form-hint">Расписание управляется переменными Railway.</p>
         </div>
       </section>
 
     </main>
   </div>
+</div>
 
-  <div id="toast" class="toast"></div>
-  <script src="/admin.js"></script>
+<script src="/admin.js"></script>
 </body>
 </html>
