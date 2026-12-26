@@ -1032,15 +1032,22 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
   if (incoming.length !== 45 || tests.length !== 35 || opens.length !== 10) {
     return res.status(400).json({ error: "Вариант должен содержать ровно 45 вопросов: 35 тестовых и 10 открытых." });
   }
+  const questionIds = new Set();
   for (const [index, q] of incoming.entries()) {
-    if (!q.text || typeof q.text !== "string") {
-      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " отсутствует текст." });
+    if (!q.text || typeof q.text !== "string" || q.text.length > 20000) {
+      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " отсутствует текст или он слишком длинный." });
     }
+    const questionId = String(q.id || ("question-" + (index + 1))).trim();
+    if (!/^[A-Za-z0-9_-]{3,120}$/.test(questionId) || questionIds.has(questionId)) {
+      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " некорректный или повторяющийся ID." });
+    }
+    questionIds.add(questionId);
     if (q.type === "test" && q.difficultyCalibrated === true && !Number.isFinite(Number(q.difficulty))) {
       return res.status(400).json({ error: "Укажите числовой difficulty для откалиброванного вопроса №" + (index + 1) + "." });
     }
     if (q.type === "test" && (
-      !Array.isArray(q.options) || q.options.length < 2 ||
+      !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 10 ||
+      q.options.some(option => typeof option !== "string" || !option.trim() || option.length > 1000) ||
       !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex >= q.options.length
     )) {
       return res.status(400).json({ error: "Проверьте варианты и правильный ответ в вопросе №" + (index + 1) + "." });
@@ -1048,9 +1055,15 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
     if (q.type === "open" && !String(q.expectedAnswer || "").trim() && !(Array.isArray(q.expectedAnswers) && q.expectedAnswers.some(value => String(value).trim()))) {
       return res.status(400).json({ error: "Добавьте эталонный ответ для открытого вопроса №" + (index + 1) + "." });
     }
+    if (q.type === "open" && (!Number.isFinite(Number(q.maxPoints || 1)) || Number(q.maxPoints || 1) <= 0 || Number(q.maxPoints || 1) > 100)) {
+      return res.status(400).json({ error: "Укажите корректный maxPoints для открытого вопроса №" + (index + 1) + "." });
+    }
   }
   const variants = openTestVariants();
-  const id = String(req.body?.id || ("open-" + crypto.randomBytes(5).toString("hex")));
+  const id = String(req.body?.id || ("open-" + crypto.randomBytes(5).toString("hex"))).trim();
+  if (!/^[A-Za-z0-9_-]{3,80}$/.test(id)) {
+    return res.status(400).json({ error: "ID варианта должен содержать 3–80 латинских букв, цифр, дефисов или подчёркиваний." });
+  }
   const existingIndex = variants.findIndex(v => v.id === id);
   const hasAttempts = openTestParticipants().some(user => Boolean(user.attempts?.[id]));
   if (existingIndex >= 0 && hasAttempts) {
