@@ -181,7 +181,7 @@
         $("open-test-invite-link").textContent = data.inviteLink;
         $("open-test-invite-link").classList.remove("hidden");
         $("open-test-copy-invite").classList.remove("hidden");
-        $("open-test-invite-message").textContent = "Отправь ссылку одному человеку. После его вступления доступ откроется автоматически.";
+        $("open-test-invite-message").textContent = "Отправь ссылку одному человеку. Он откроет бота, вступит в канал и нажмёт «Я вступил(а), проверить».";
       } else if (data.verified) $("open-test-invite-message").textContent = "Приглашение уже подтверждено.";
       await refresh();
     } catch (error) { $("open-test-invite-message").textContent = error.message; }
