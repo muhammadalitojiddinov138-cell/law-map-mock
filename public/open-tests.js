@@ -4,6 +4,8 @@
   let currentQuestions = [];
   let answers = {};
   let saveTimer = null;
+  let referralStatusTimer = null;
+  let referralRefreshInProgress = false;
 
   const tg = window.Telegram?.WebApp;
   const api = async (url, options = {}) => {
@@ -36,11 +38,27 @@
     $("open-test-result").classList.add("hidden");
     $("open-test-variants").classList.remove("hidden");
     refresh();
+    if (referralStatusTimer) clearInterval(referralStatusTimer);
+    referralStatusTimer = setInterval(() => {
+      if ($("open-tests-screen")?.classList.contains("active") &&
+          !$("open-test-taking")?.classList.contains("hidden") === false &&
+          !referralRefreshInProgress) {
+        refresh();
+      }
+    }, 5000);
   }
-  function goHome() { showScreen("home-screen"); }
+  function goHome() {
+    if (referralStatusTimer) clearInterval(referralStatusTimer);
+    referralStatusTimer = null;
+    showScreen("home-screen");
+  }
 
   async function refresh() {
-    $("open-test-variants").innerHTML = "<p>Загрузка вариантов...</p>";
+    if (referralRefreshInProgress) return;
+    referralRefreshInProgress = true;
+    if (!$("open-test-variants").innerHTML.trim()) {
+      $("open-test-variants").innerHTML = "<p>Загрузка вариантов...</p>";
+    }
     try {
       const data = await api("/api/open-tests/status");
       $("open-test-access-status").textContent = data.referralVerified
@@ -65,6 +83,8 @@
     } catch (error) {
       $("open-test-access-status").textContent = error.message;
       $("open-test-variants").innerHTML = "";
+    } finally {
+      referralRefreshInProgress = false;
     }
   }
 
