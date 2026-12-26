@@ -710,9 +710,10 @@ function validateAllOpenAnswers(completed) {
 
 function findCertificateFont() {
   const candidates = [
+    path.join(__dirname, "node_modules", "dejavu-fonts-ttf", "ttf", "DejaVuSans.ttf"),
+    path.join(__dirname, "fonts", "DejaVuSans.ttf"),
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-    path.join(__dirname, "fonts", "DejaVuSans.ttf")
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
   ];
 
   return candidates.find(file => fs.existsSync(file)) || null;
