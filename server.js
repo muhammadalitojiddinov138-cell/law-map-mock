@@ -989,6 +989,67 @@ app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
   }
 });
 
+app.get("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
+  res.json(openTestVariants().map(v => ({
+    id: v.id,
+    title: v.title,
+    enabled: Boolean(v.enabled),
+    questionCount: (v.questions || []).length,
+    testCount: (v.questions || []).filter(q => q.type === "test").length,
+    openCount: (v.questions || []).filter(q => q.type === "open").length
+  })));
+});
+
+app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
+  const title = String(req.body?.title || "").trim();
+  const incoming = req.body?.questions;
+  if (!title || title.length > 160 || !Array.isArray(incoming)) {
+    return res.status(400).json({ error: "Укажите название и массив questions." });
+  }
+  const tests = incoming.filter(q => q?.type === "test");
+  const opens = incoming.filter(q => q?.type === "open");
+  if (incoming.length !== 45 || tests.length !== 35 || opens.length !== 10) {
+    return res.status(400).json({ error: "Вариант должен содержать ровно 45 вопросов: 35 тестовых и 10 открытых." });
+  }
+  for (const [index, q] of incoming.entries()) {
+    if (!q.text || typeof q.text !== "string") {
+      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " отсутствует текст." });
+    }
+    if (q.type === "test" && (
+      !Array.isArray(q.options) || q.options.length < 2 ||
+      !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex >= q.options.length
+    )) {
+      return res.status(400).json({ error: "Проверьте варианты и правильный ответ в вопросе №" + (index + 1) + "." });
+    }
+    if (q.type === "open" && !String(q.expectedAnswer || "").trim()) {
+      return res.status(400).json({ error: "Добавьте эталонный ответ для открытого вопроса №" + (index + 1) + "." });
+    }
+  }
+  const variants = openTestVariants();
+  const id = String(req.body?.id || ("open-" + crypto.randomBytes(5).toString("hex")));
+  const existingIndex = variants.findIndex(v => v.id === id);
+  const variant = {
+    id,
+    title,
+    enabled: Boolean(req.body?.enabled),
+    questions: incoming.map((q, index) => ({
+      id: String(q.id || (id + "-q" + (index + 1))),
+      type: q.type,
+      text: String(q.text),
+      options: q.type === "test" ? q.options.map(String) : undefined,
+      correctIndex: q.type === "test" ? Number(q.correctIndex) : undefined,
+      expectedAnswer: q.type === "open" ? String(q.expectedAnswer).trim() : undefined,
+      maxPoints: q.type === "open" ? Number(q.maxPoints || 1) : undefined,
+      difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0
+    })),
+    updatedAt: new Date().toISOString()
+  };
+  if (existingIndex >= 0) variants[existingIndex] = variant;
+  else variants.push(variant);
+  updateJson(OPEN_TEST_FILES.variants, variants);
+  res.json({ success: true, id, title, enabled: variant.enabled, questionCount: variant.questions.length });
+});
+
 app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) => {
   if (!bot) return res.status(503).json({ ok: false, message: "BOT_TOKEN не настроен." });
   try {
