@@ -3,6 +3,7 @@ name: Open Testing code checks
 on:
   push:
     branches:
+      - main
       - feature/open-testing
   pull_request:
     branches:
