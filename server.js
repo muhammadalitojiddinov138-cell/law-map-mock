@@ -1177,6 +1177,7 @@ app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) =>
 // OPEN TESTING — independent attempts, Rasch results and certificates
 const OPEN_CERT_DIR = path.join(DATA_DIR, "open-test-certificates");
 fs.mkdirSync(OPEN_CERT_DIR, { recursive: true });
+const OPEN_CERT_DOWNLOAD_TICKETS = new Map();
 function saveOpenTestUser(user) {
   const list = openTestParticipants();
   const index = list.findIndex(p => String(p.telegramId) === String(user.telegramId));
@@ -1402,6 +1403,29 @@ app.get("/api/open-tests/:variantId/result", requireParticipant, (req, res) => {
         : isOpenAnswerCorrect(q, attempt.answers?.[q.id])
     }))
   });
+});
+app.post("/api/open-tests/certificate/:serial/ticket", requireParticipant, (req, res) => {
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  const attempt = Object.values(user?.attempts || {}).find(a => a.certificateSerial === req.params.serial);
+  if (!attempt || attempt.status !== "completed" || !validOpenCertificateSerial(req.params.serial)) {
+    return res.status(404).json({ error: "Сертификат не найден." });
+  }
+  const file = path.join(OPEN_CERT_DIR, req.params.serial + ".pdf");
+  if (!fs.existsSync(file)) return res.status(404).json({ error: "Файл сертификата не найден." });
+  const token = crypto.randomBytes(32).toString("hex");
+  OPEN_CERT_DOWNLOAD_TICKETS.set(token, { serial: req.params.serial, expiresAt: Date.now() + 5 * 60 * 1000 });
+  res.json({ downloadUrl: "/api/open-tests/certificate/file/" + token });
+});
+app.get("/api/open-tests/certificate/file/:token", (req, res) => {
+  const ticket = OPEN_CERT_DOWNLOAD_TICKETS.get(req.params.token);
+  if (!ticket || ticket.expiresAt < Date.now()) {
+    OPEN_CERT_DOWNLOAD_TICKETS.delete(req.params.token);
+    return res.status(403).send("Ссылка на скачивание истекла. Нажмите «Скачать сертификат» ещё раз.");
+  }
+  const file = path.join(OPEN_CERT_DIR, ticket.serial + ".pdf");
+  if (!fs.existsSync(file)) return res.status(404).send("Файл сертификата не найден.");
+  res.setHeader("Cache-Control", "no-store");
+  res.download(file, ticket.serial + ".pdf");
 });
 app.get("/api/open-tests/certificate/:serial", requireParticipant, (req, res) => {
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
