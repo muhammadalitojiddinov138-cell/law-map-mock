@@ -1183,6 +1183,8 @@ async function generateOpenTestCertificate(user, variant, attempt) {
   const file = path.join(OPEN_CERT_DIR, serial + ".pdf");
   const verifyUrl = WEBAPP_URL.replace(/\/$/, "") + "/api/open-tests/certificate/verify/" + serial;
   const qr = await QRCode.toDataURL(verifyUrl);
+  const font = findCertificateFont();
+  if (!font) throw new Error("Не найден шрифт DejaVu Sans для корректного отображения кириллицы в сертификате.");
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", layout: "landscape", margins: { top: 50, bottom: 50, left: 60, right: 60 } });
     const stream = fs.createWriteStream(file);
@@ -1191,11 +1193,6 @@ async function generateOpenTestCertificate(user, variant, attempt) {
     doc.on("error", reject);
     doc.pipe(stream);
     const width = doc.page.width;
-    const font = findCertificateFont();
-    if (!font) {
-      doc.end();
-      return reject(new Error("Не найден шрифт DejaVu Sans для корректного отображения кириллицы в сертификате."));
-    }
     doc.font(font);
     doc.rect(22, 22, width - 44, doc.page.height - 44).lineWidth(3).stroke("#C49B51");
     doc.rect(31, 31, width - 62, doc.page.height - 62).lineWidth(0.8).stroke("#C49B51");
