@@ -14,9 +14,9 @@
         "Объявляются в течение двух месяцев после принятия решений об образовании административно-территориальных единиц и назначаются Кенгашем народных депутатов не менее чем за два месяца до проведения выборов."
       ],
       "correctIndex": 1,
-      "difficulty": -0.1,
+      "difficulty": 0.9,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q2",
@@ -29,9 +29,9 @@
         "Каждый имеет право на охрану здоровья и получение квалифицированной медицинской помощи."
       ],
       "correctIndex": 2,
-      "difficulty": 0.3,
+      "difficulty": 0.4,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q3",
@@ -44,9 +44,9 @@
         "Заявление о регистрации устава общественного объединения подаётся в течение двух месяцев со дня его принятия."
       ],
       "correctIndex": 0,
-      "difficulty": 1,
+      "difficulty": 1.2,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q4",
@@ -61,7 +61,7 @@
       "correctIndex": 3,
       "difficulty": -0.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q5",
@@ -76,7 +76,7 @@
       "correctIndex": 2,
       "difficulty": 1.5,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q6",
@@ -89,9 +89,9 @@
         "Поднимается за 24 часа до прибытия и опускается в течение 24 часов после их отъезда."
       ],
       "correctIndex": 3,
-      "difficulty": 0.6,
+      "difficulty": 0.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q7",
@@ -104,9 +104,9 @@
         "только I"
       ],
       "correctIndex": 0,
-      "difficulty": -0.5,
+      "difficulty": -0.3,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q8",
@@ -119,9 +119,9 @@
         "При необходимости установления состояния опьянения лица и других его физиологических состояний."
       ],
       "correctIndex": 3,
-      "difficulty": 1.3,
+      "difficulty": 1.4,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q9",
@@ -136,7 +136,7 @@
       "correctIndex": 1,
       "difficulty": -1,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q10",
@@ -151,7 +151,7 @@
       "correctIndex": 2,
       "difficulty": -1.2,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q11",
@@ -164,9 +164,9 @@
         "Ящик Омбудсмана открывается только Омбудсманом или работниками его Аппарата не реже одного раза в месяц."
       ],
       "correctIndex": 3,
-      "difficulty": 1.2,
+      "difficulty": 1.3,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q12",
@@ -179,9 +179,9 @@
         "Если в течение одного года количество начисленных штрафных баллов превышает 12 баллов, водитель за последнее совершённое правонарушение дополнительно лишается права управления транспортными средствами."
       ],
       "correctIndex": 2,
-      "difficulty": 1.4,
+      "difficulty": 1.5,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q13",
@@ -194,9 +194,9 @@
         "Договор доверительного управления имуществом прекращается в случае ликвидации доверительного управляющего — юридического лица или признания его неплатёжеспособным."
       ],
       "correctIndex": 0,
-      "difficulty": 1.3,
+      "difficulty": 1.4,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q14",
@@ -211,7 +211,7 @@
       "correctIndex": 1,
       "difficulty": 1.7,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q15",
@@ -224,9 +224,9 @@
         "только I"
       ],
       "correctIndex": 3,
-      "difficulty": 1.1,
+      "difficulty": 1.2,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q16",
@@ -239,9 +239,9 @@
         "Объект"
       ],
       "correctIndex": 2,
-      "difficulty": -0.9,
+      "difficulty": -0.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q17",
@@ -254,9 +254,9 @@
         "1, 3, 4"
       ],
       "correctIndex": 3,
-      "difficulty": 0.8,
+      "difficulty": 1,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q18",
@@ -269,9 +269,9 @@
         "Один месяц"
       ],
       "correctIndex": 1,
-      "difficulty": 0.1,
+      "difficulty": 0.5,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q19",
@@ -284,9 +284,9 @@
         "Заключается в письменной форме и подлежит учёту в органах внутренних дел."
       ],
       "correctIndex": 0,
-      "difficulty": 0.5,
+      "difficulty": 0.7,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q20",
@@ -299,9 +299,9 @@
         "При подготовке официального документа, символа или знака на основе проекта в него не могут вноситься изменения и дополнения по усмотрению органа, осуществляющего подготовку официального документа, символа или знака."
       ],
       "correctIndex": 1,
-      "difficulty": 0.4,
+      "difficulty": 1,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q21",
@@ -314,9 +314,9 @@
         "1 и 3"
       ],
       "correctIndex": 3,
-      "difficulty": 1.5,
+      "difficulty": 1.6,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q22",
@@ -329,9 +329,9 @@
         "только I"
       ],
       "correctIndex": 2,
-      "difficulty": 0.2,
+      "difficulty": 0.3,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q23",
@@ -344,9 +344,9 @@
         "2, 3, 5"
       ],
       "correctIndex": 0,
-      "difficulty": 1.6,
+      "difficulty": 1.7,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q24",
@@ -359,9 +359,9 @@
         "2 и 4"
       ],
       "correctIndex": 1,
-      "difficulty": 1.7,
+      "difficulty": 1.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q25",
@@ -376,7 +376,7 @@
       "correctIndex": 2,
       "difficulty": 0.9,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q26",
@@ -391,7 +391,7 @@
       "correctIndex": 3,
       "difficulty": 1.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q27",
@@ -404,9 +404,9 @@
         "Без перерыва – 1,5 часа, в общей сложности – 3 часа."
       ],
       "correctIndex": 1,
-      "difficulty": 0.2,
+      "difficulty": 0.5,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q28",
@@ -421,7 +421,7 @@
       "correctIndex": 2,
       "difficulty": 1.9,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q29",
@@ -434,9 +434,9 @@
         "(а) – 2, 3, 6; (б) – 1, 4, 5"
       ],
       "correctIndex": 1,
-      "difficulty": 0.4,
+      "difficulty": 0.7,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q30",
@@ -449,9 +449,9 @@
         "только I"
       ],
       "correctIndex": 3,
-      "difficulty": 0.7,
+      "difficulty": 1,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q31",
@@ -466,7 +466,7 @@
       "correctIndex": 0,
       "difficulty": 1.9,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q32",
@@ -479,9 +479,9 @@
         "В размере 10% стоимости товара."
       ],
       "correctIndex": 2,
-      "difficulty": 0.1,
+      "difficulty": 0.2,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q33",
@@ -494,9 +494,9 @@
         "72 часа"
       ],
       "correctIndex": 0,
-      "difficulty": 0.3,
+      "difficulty": 0.4,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q34",
@@ -511,7 +511,7 @@
       "correctIndex": 1,
       "difficulty": 0.6,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q35",
@@ -526,7 +526,7 @@
       "correctIndex": 2,
       "difficulty": 0.8,
       "difficultyCalibrated": false,
-      "difficultyMethod": "expert_precalibration"
+      "difficultyMethod": "expert_precalibration_v2"
     },
     {
       "id": "national-certificate-1-q36",
@@ -646,20 +646,21 @@
   "sourceNotes": [
     "Вопрос 11: в исходном тексте не указан номер статьи Закона об Омбудсмане; оставлено помеченное уточнение. До публикации необходимо сверить правовую ссылку.",
     "Вопросы 1–35 и ключи перенесены согласно предоставленному тексту; юридическую актуальность и спорные формулировки необходимо отдельно проверить перед публикацией.",
-    "Параметры сложности 35 тестовых заданий получили предварительные экспертные оценки в логитах. Это не статистическая калибровка по ответам участников; значения предназначены только для предварительного индивидуального расчёта theta.",
-    "Открытые задания 36–45 учитываются в сыром суммарном результате, но не входят в расчёт theta, поскольку для них используется автоматическая проверка по эталонным вариантам ответа."
+    "Открытые задания 36–45 учитываются в сыром суммарном результате, но не входят в расчёт theta, поскольку для них используется автоматическая проверка по эталонным вариантам ответа.",
+    "Экспертная предварительная калибровка v2: параметры сложности 35 тестовых заданий пересмотрены по единой содержательной рубрике (простое воспроизведение/понимание, применение одной нормы, сопоставление нескольких положений, комплексный правовой анализ). Значения выражены в логитах как предварительные экспертные оценки, а не как эмпирические параметры Rasch.",
+    "Задания 33–35 используют общий ситуационный стимул; при последующей эмпирической калибровке необходимо проверить локальную зависимость этих заданий, поскольку общий текст ситуации может нарушать предположение Rasch о локальной независимости."
   ],
-  "updatedAt": "2026-12-26T13:24:31.595Z",
+  "updatedAt": "2026-12-26T19:23:10.832Z",
   "scoring": {
-    "method": "Rasch 1PL provisional expert item-difficulty estimates",
+    "method": "Rasch 1PL with provisional expert item-difficulty estimates (v2)",
     "parameterScale": "logit",
     "difficultyRange": [
-      -1.9,
+      -1.2,
       1.9
     ],
-    "difficultySource": "Expert content-based estimates; not empirically calibrated",
+    "difficultySource": "Expert content-based rubric v2; not empirically calibrated",
     "abilityPrior": "N(0,1)",
     "officialStatus": "provisional",
-    "note": "The 35 multiple-choice items contribute to theta. The 10 open-response items contribute to raw total score only. Replace difficulty values after empirical pilot calibration."
+    "note": "The 35 multiple-choice items contribute to theta using provisional expert difficulty estimates. The 10 open-response items contribute to raw total score only. Items 33–35 share a common stimulus and require a local-dependence check. Replace expert estimates with empirical pilot calibration before treating theta as an official or validated score."
   }
 }
