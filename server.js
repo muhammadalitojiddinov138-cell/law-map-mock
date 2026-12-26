@@ -41,6 +41,12 @@ app.use(express.static(PUBLIC_DIR));
 
 let bot = null;
 let latestPreview = null;
+const telegramDiagnostics = {
+  pollingStarted: false,
+  pollingError: null,
+  lastChatMemberUpdateAt: null,
+  lastChatMemberUpdate: null
+};
 
 const CONFIG = {
   title: "LAW MAP MOCK",
@@ -1096,23 +1102,39 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
 app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) => {
   if (!bot) return res.status(503).json({ ok: false, message: "BOT_TOKEN не настроен." });
   try {
-    const chat = await bot.getChat(OPEN_TEST_CHANNEL);
-    const me = await bot.getMe();
+    const [chat, me, webhookInfo] = await Promise.all([
+      bot.getChat(OPEN_TEST_CHANNEL),
+      bot.getMe(),
+      bot.getWebHookInfo()
+    ]);
     const member = await bot.getChatMember(chat.id, me.id);
-    const ok = ["creator", "administrator"].includes(member.status) &&
-      (member.status === "creator" || member.can_invite_users === true);
+    const canInvite = member.status === "creator" || member.can_invite_users === true;
+    const isAdmin = ["creator", "administrator"].includes(member.status);
     res.json({
-      ok,
+      ok: isAdmin && canInvite && telegramDiagnostics.pollingStarted && !webhookInfo?.url,
       channel: chat.title || OPEN_TEST_CHANNEL,
+      botUsername: me.username || null,
       botStatus: member.status,
-      canInviteUsers: member.status === "creator" || member.can_invite_users === true,
-      message: ok ? "Бот может создавать приглашения." : "Бот должен быть администратором с правом приглашать пользователей."
+      canInviteUsers: canInvite,
+      pollingStarted: telegramDiagnostics.pollingStarted,
+      pollingError: telegramDiagnostics.pollingError,
+      webhookConfigured: Boolean(webhookInfo?.url),
+      pendingUpdateCount: webhookInfo?.pending_update_count || 0,
+      lastChatMemberUpdateAt: telegramDiagnostics.lastChatMemberUpdateAt,
+      lastChatMemberUpdate: telegramDiagnostics.lastChatMemberUpdate,
+      message: !isAdmin ? "Бот не является администратором канала." :
+        !canInvite ? "У бота нет права приглашать пользователей." :
+        webhookInfo?.url ? "У Telegram всё ещё настроен webhook; polling может не получать обновления." :
+        !telegramDiagnostics.pollingStarted ? "Long polling не запущен." :
+        "Бот — администратор, право приглашения есть, webhook отключён, polling запущен."
     });
   } catch (error) {
     res.status(200).json({
       ok: false,
-      message: "Не удалось проверить канал. Проверьте username канала и права бота.",
-      detail: error.message
+      message: "Не удалось проверить Telegram. Проверьте username канала и права бота.",
+      detail: error.message,
+      pollingStarted: telegramDiagnostics.pollingStarted,
+      pollingError: telegramDiagnostics.pollingError
     });
   }
 });
@@ -2671,6 +2693,14 @@ if (BOT_TOKEN) {
   });
 
   bot.on("chat_member", update => {
+    telegramDiagnostics.lastChatMemberUpdateAt = new Date().toISOString();
+    telegramDiagnostics.lastChatMemberUpdate = {
+      chatId: update.chat?.id || null,
+      chatUsername: update.chat?.username || null,
+      oldStatus: update.old_chat_member?.status || null,
+      newStatus: update.new_chat_member?.status || null,
+      hasInviteLink: Boolean(update.invite_link?.invite_link)
+    };
     try {
       const channelUsername = String(update.chat?.username || "").toLowerCase();
       const expectedChannel = OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase();
@@ -2740,6 +2770,8 @@ if (BOT_TOKEN) {
   });
 
   bot.on("polling_error", error => {
+    telegramDiagnostics.pollingError = error.message;
+    telegramDiagnostics.pollingStarted = false;
     console.error(
       "Telegram polling error:",
       error.message
@@ -2764,8 +2796,11 @@ if (BOT_TOKEN) {
           allowed_updates: ["message", "chat_member"]
         }
       });
+      telegramDiagnostics.pollingStarted = true;
+      telegramDiagnostics.pollingError = null;
       console.log("Telegram long polling started for message and chat_member updates.");
     } catch (error) {
+      telegramDiagnostics.pollingError = error.message;
       console.error("Telegram polling startup error:", error.message);
     }
   })();
