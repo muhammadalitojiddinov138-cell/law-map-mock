@@ -1023,7 +1023,7 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
     )) {
       return res.status(400).json({ error: "Проверьте варианты и правильный ответ в вопросе №" + (index + 1) + "." });
     }
-    if (q.type === "open" && !String(q.expectedAnswer || "").trim()) {
+    if (q.type === "open" && !String(q.expectedAnswer || "").trim() && !(Array.isArray(q.expectedAnswers) && q.expectedAnswers.some(value => String(value).trim()))) {
       return res.status(400).json({ error: "Добавьте эталонный ответ для открытого вопроса №" + (index + 1) + "." });
     }
   }
@@ -1044,7 +1044,7 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
       expectedAnswers: q.type === "open" && Array.isArray(q.expectedAnswers) ? q.expectedAnswers.map(String) : undefined,
       maxPoints: q.type === "open" ? Number(q.maxPoints || 1) : undefined,
       difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0,
-      difficultyCalibrated: q.type === "test" && q.difficulty !== undefined && q.difficulty !== null && q.difficulty !== ""
+      difficultyCalibrated: q.type === "test" && q.difficultyCalibrated === true
     })),
     updatedAt: new Date().toISOString()
   };
