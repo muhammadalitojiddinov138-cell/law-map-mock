@@ -6,6 +6,12 @@ const TelegramBot = require("node-telegram-bot-api");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const dns = require("dns");
+
+// Prefer IPv4 on hosts where outbound IPv6 routes are unavailable.
+if (typeof dns.setDefaultResultOrder === "function") {
+  dns.setDefaultResultOrder("ipv4first");
+}
 const multer = require("multer");
 const pdfParse = require("pdf-parse");
 const PDFDocument = require("pdfkit");
@@ -41,6 +47,27 @@ app.use(express.static(PUBLIC_DIR));
 
 let bot = null;
 let latestPreview = null;
+function describeTelegramError(error) {
+  const details = {
+    name: error?.name || "Error",
+    message: error?.message || String(error),
+    code: error?.code || null,
+    cause: error?.cause?.message || null,
+    errors: Array.isArray(error?.errors)
+      ? error.errors.map(item => ({
+          name: item?.name || "Error",
+          message: item?.message || String(item),
+          code: item?.code || null,
+          syscall: item?.syscall || null,
+          address: item?.address || null,
+          port: item?.port || null
+        }))
+      : []
+  };
+
+  return JSON.stringify(details);
+}
+
 const telegramDiagnostics = {
   pollingStarted: false,
   pollingError: null,
@@ -2882,8 +2909,8 @@ if (BOT_TOKEN) {
     telegramDiagnostics.pollingError = error.message;
     telegramDiagnostics.pollingStarted = false;
     console.error(
-      "Telegram polling error:",
-      error.message
+      "Telegram polling error details:",
+      describeTelegramError(error)
     );
   });
 
@@ -2910,7 +2937,10 @@ if (BOT_TOKEN) {
       console.log("Telegram long polling started for message and chat_member updates.");
     } catch (error) {
       telegramDiagnostics.pollingError = error.message;
-      console.error("Telegram polling startup error:", error.message);
+      console.error(
+        "Telegram polling startup error details:",
+        describeTelegramError(error)
+      );
     }
   })();
 
