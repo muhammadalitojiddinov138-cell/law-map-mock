@@ -6,7 +6,7 @@ on:
       - feature/open-testing
   pull_request:
     branches:
-      - feature/open-testing
+      - main
 
 jobs:
   syntax-and-data:
