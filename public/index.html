@@ -56,6 +56,10 @@
           <button id="start-button" class="button primary full-width">
             Начать
           </button>
+
+          <button id="open-tests-button" class="button secondary full-width" type="button">
+            Открытое тестирование
+          </button>
         </div>
 
         <div class="notice-card">
@@ -64,6 +68,39 @@
           <p>Открытые ответы проверяются вручную.</p>
           <p>Итоговые баллы становятся доступны после официальной публикации результатов.</p>
         </div>
+      </section>
+
+      <!-- OPEN TESTING -->
+      <section id="open-tests-screen" class="screen">
+        <div class="section-heading">
+          <span class="eyebrow">LAW MAP MOCK</span>
+          <h2>Открытое тестирование</h2>
+          <p>Пройди два самостоятельных варианта в удобное время. Для доступа пригласи одного человека в канал.</p>
+        </div>
+        <div class="notice-card">
+          <h3>Как получить доступ</h3>
+          <p>1. Создай персональную ссылку-приглашение.</p>
+          <p>2. Отправь её одному человеку.</p>
+          <p>3. После вступления в канал оба варианта станут доступны.</p>
+          <button id="open-test-invite" class="button primary full-width" type="button">Создать ссылку-приглашение</button>
+          <p id="open-test-invite-message" class="form-message"></p>
+          <a id="open-test-invite-link" class="hidden" target="_blank" rel="noopener noreferrer">Открыть ссылку-приглашение</a>
+          <p id="open-test-access-status" class="form-message"></p>
+        </div>
+        <div id="open-test-variants" class="data-list"></div>
+        <section id="open-test-taking" class="notice-card hidden">
+          <h3 id="open-test-taking-title">Тест</h3>
+          <p id="open-test-save-state" class="form-message">Ответы сохраняются автоматически.</p>
+          <div id="open-test-questions"></div>
+          <button id="open-test-finish" class="button primary full-width" type="button">Завершить вариант</button>
+          <button id="open-test-cancel" class="button secondary full-width" type="button">Назад к вариантам</button>
+        </section>
+        <section id="open-test-result" class="notice-card hidden">
+          <h3>Результат и анализ</h3>
+          <div id="open-test-result-content"></div>
+          <button id="open-test-result-close" class="button secondary full-width" type="button">Назад к вариантам</button>
+        </section>
+        <button id="open-tests-back" class="button secondary full-width" type="button">Назад</button>
       </section>
 
       <!-- REGISTRATION -->
@@ -330,6 +367,6 @@
     </div>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js"></script>\n  <script src="/open-tests.js"></script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+name: Open Testing code checks
+
+on:
+  push:
+    branches:
+      - feature/open-testing
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax-and-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Verify bundled Cyrillic font
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const packageJson = require.resolve("dejavu-fonts-ttf/package.json");
+          const fontPath = path.join(path.dirname(packageJson), "ttf", "DejaVuSans.ttf");
+          if (!fs.existsSync(fontPath)) {
+            throw new Error("DejaVuSans.ttf is missing");
+          }
+          console.log("Cyrillic font OK:", fontPath);
+          NODE
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check public/open-tests.js
+          node --check public/open-tests-admin.js
+
+      - name: Run open testing logic tests
+        run: npm test
+
+      - name: Validate open test seed JSON
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const variant = JSON.parse(fs.readFileSync("data/open-test-variant-1.seed.json", "utf8"));
+          const testCount = variant.questions.filter((question) => question.type === "test").length;
+          const openCount = variant.questions.filter((question) => question.type === "open").length;
+          if (!Array.isArray(variant.questions) || variant.questions.length !== 45 || testCount !== 35 || openCount !== 10) {
+            throw new Error("Expected exactly 45 questions: 35 test and 10 open");
+          }
+          console.log("Seed OK: 45 questions (35 test + 10 open)");
+          NODE

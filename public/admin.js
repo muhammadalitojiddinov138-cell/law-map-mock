@@ -16,7 +16,8 @@ const pageNames = {
   participants: "Участники",
   results: "Проверка и результаты",
   certificates: "Сертификаты",
-  schedule: "Расписание"
+  schedule: "Расписание",
+  "open-tests": "Открытое тестирование"
 };
 
 async function api(url, options = {}) {
@@ -97,6 +98,7 @@ function showPage(name) {
   if (name === "results") loadResults();
   if (name === "certificates") loadCertificates();
   if (name === "schedule") loadSchedule();
+  if (name === "open-tests") loadOpenTestAdmin();
 }
 
 // --------------------------------------------------

@@ -24,6 +24,15 @@ const FILES = {
   participants: path.join(DATA_DIR, "participants.json")
 };
 
+const OPEN_TEST_FILES = {
+  variants: path.join(DATA_DIR, "open_test_variants.json"),
+  participants: path.join(DATA_DIR, "open_test_participants.json"),
+  invites: path.join(DATA_DIR, "open_test_invites.json")
+};
+
+const OPEN_TEST_CHANNEL = process.env.OPEN_TEST_CHANNEL_USERNAME || "@law_basicss";
+const OPEN_TEST_ANALYSIS_HOURS = 72;
+
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(CERT_DIR, { recursive: true });
 
@@ -78,6 +87,7 @@ function ensureFile(file, value = []) {
 }
 
 Object.values(FILES).forEach(file => ensureFile(file));
+Object.values(OPEN_TEST_FILES).forEach(file => ensureFile(file));
 
 function readJson(file, fallback = []) {
   try {
@@ -700,9 +710,10 @@ function validateAllOpenAnswers(completed) {
 
 function findCertificateFont() {
   const candidates = [
+    path.join(__dirname, "node_modules", "dejavu-fonts-ttf", "ttf", "DejaVuSans.ttf"),
+    path.join(__dirname, "fonts", "DejaVuSans.ttf"),
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-    path.join(__dirname, "fonts", "DejaVuSans.ttf")
+    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
   ];
 
   return candidates.find(file => fs.existsSync(file)) || null;
@@ -865,6 +876,524 @@ app.get("/api/health", (req, res) => {
     status: "ok",
     project: CONFIG.title
   });
+});
+
+// ==================================================
+// OPEN TESTING — isolated data and invitation access
+// ==================================================
+
+function openTestVariants() {
+  const data = readJson(OPEN_TEST_FILES.variants, []);
+  if (Array.isArray(data) && data.length) return data;
+
+  // Seed only the separate open-testing store; never touch main exam files.
+  const seedPath = path.join(__dirname, "data", "open-test-variant-1.seed.json");
+  if (fs.existsSync(seedPath)) {
+    try {
+      const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+      if (seed && seed.id === "national-certificate-1" && Array.isArray(seed.questions) &&
+          seed.questions.length === 45 && !data.some(v => v.id === seed.id)) {
+        updateJson(OPEN_TEST_FILES.variants, [seed]);
+        return [seed];
+      }
+    } catch (error) {
+      console.error("Не удалось загрузить seed открытого тестирования:", error.message);
+    }
+  }
+  return Array.isArray(data) ? data : [];
+}
+
+function openTestParticipants() {
+  const data = readJson(OPEN_TEST_FILES.participants, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function openTestInvites() {
+  const data = readJson(OPEN_TEST_FILES.invites, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveOpenTestParticipants(list) {
+  // This file receives frequent autosaves; write atomically without creating a backup per keystroke.
+  writeJson(OPEN_TEST_FILES.participants, list);
+}
+
+function saveOpenTestInvites(list) {
+  updateJson(OPEN_TEST_FILES.invites, list);
+}
+
+function openTestUser(req) {
+  const id = String(req.telegramUser.id);
+  return openTestParticipants().find(p => String(p.telegramId) === id) || {
+    telegramId: id,
+    name: [req.telegramUser.first_name, req.telegramUser.last_name].filter(Boolean).join(" "),
+    createdAt: new Date().toISOString(),
+    referralVerified: false,
+    attempts: {}
+  };
+}
+
+function isTelegramMember(member) {
+  if (!member) return false;
+  if (member.status === "creator" || member.status === "administrator" || member.status === "member") return true;
+  return member.status === "restricted" && member.is_member === true;
+}
+
+app.get("/api/open-tests/status", requireParticipant, (req, res) => {
+  const user = openTestUser(req);
+  const variants = openTestVariants().filter(v => v.enabled || Boolean(user.attempts?.[v.id]));
+  const now = Date.now();
+  const attempts = user.attempts || {};
+  res.json({
+    referralVerified: Boolean(user.referralVerified),
+    variants: variants.map(v => {
+      const attempt = attempts[v.id] || null;
+      const completedAt = attempt?.completedAt || null;
+      const expiresAt = attempt?.analysisExpiresAt || null;
+      const analysisOpen = Boolean(completedAt && expiresAt && now < new Date(expiresAt).getTime());
+      return {
+        id: v.id,
+        title: v.title,
+        questionCount: (v.questions || []).length,
+        status: attempt?.status || "not_started",
+        completedAt,
+        analysisExpiresAt: expiresAt,
+        analysisOpen,
+        certificateSerial: attempt?.certificateSerial || null,
+        resultAvailable: analysisOpen,
+        certificateUrl: attempt?.certificateSerial ? ("/api/open-tests/certificate/" + attempt.certificateSerial) : null
+      };
+    })
+  });
+});
+
+app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
+  if (!bot) return res.status(503).json({ error: "Telegram-бот сейчас недоступен." });
+  try {
+    const userId = String(req.telegramUser.id);
+    let users = openTestParticipants();
+    let user = users.find(p => String(p.telegramId) === userId);
+    if (!user) {
+      user = {
+        telegramId: userId,
+        name: [req.telegramUser.first_name, req.telegramUser.last_name].filter(Boolean).join(" "),
+        createdAt: new Date().toISOString(),
+        referralVerified: false,
+        attempts: {}
+      };
+      users.push(user);
+      saveOpenTestParticipants(users);
+    }
+    if (user.referralVerified) return res.json({ verified: true });
+    const existing = openTestInvites().find(i => String(i.inviterTelegramId) === userId && !i.usedAt);
+    if (existing) return res.json({ inviteLink: existing.inviteLink, verified: false });
+
+    const link = await bot.createChatInviteLink(OPEN_TEST_CHANNEL, {
+      member_limit: 1,
+      name: ("LMM-" + userId).slice(0, 32)
+    });
+    const invites = openTestInvites();
+    invites.push({
+      inviteLink: link.invite_link,
+      inviterTelegramId: userId,
+      createdAt: new Date().toISOString(),
+      usedAt: null
+    });
+    saveOpenTestInvites(invites);
+    res.json({ inviteLink: link.invite_link, verified: false });
+  } catch (error) {
+    console.error("Open-test invite error:", error.message);
+    res.status(500).json({
+      error: "Не удалось создать ссылку. Проверьте права бота в канале @law_basicss."
+    });
+  }
+});
+
+app.get("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
+  res.json(openTestVariants().map(v => ({
+    id: v.id,
+    title: v.title,
+    enabled: Boolean(v.enabled),
+    questionCount: (v.questions || []).length,
+    testCount: (v.questions || []).filter(q => q.type === "test").length,
+    openCount: (v.questions || []).filter(q => q.type === "open").length,
+    calibratedItems: (v.questions || []).filter(q => q.type === "test" && q.difficultyCalibrated === true).length
+  })));
+});
+
+app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
+  const title = String(req.body?.title || "").trim();
+  const incoming = req.body?.questions;
+  if (!title || title.length > 160 || !Array.isArray(incoming)) {
+    return res.status(400).json({ error: "Укажите название и массив questions." });
+  }
+  const tests = incoming.filter(q => q?.type === "test");
+  const opens = incoming.filter(q => q?.type === "open");
+  if (incoming.length !== 45 || tests.length !== 35 || opens.length !== 10) {
+    return res.status(400).json({ error: "Вариант должен содержать ровно 45 вопросов: 35 тестовых и 10 открытых." });
+  }
+  const questionIds = new Set();
+  for (const [index, q] of incoming.entries()) {
+    if (!q.text || typeof q.text !== "string" || q.text.length > 20000) {
+      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " отсутствует текст или он слишком длинный." });
+    }
+    const questionId = String(q.id || ("question-" + (index + 1))).trim();
+    if (!/^[A-Za-z0-9_-]{3,120}$/.test(questionId) || questionIds.has(questionId)) {
+      return res.status(400).json({ error: "У вопроса №" + (index + 1) + " некорректный или повторяющийся ID." });
+    }
+    questionIds.add(questionId);
+    if (q.type === "test" && q.difficultyCalibrated === true && !Number.isFinite(Number(q.difficulty))) {
+      return res.status(400).json({ error: "Укажите числовой difficulty для откалиброванного вопроса №" + (index + 1) + "." });
+    }
+    if (q.type === "test" && (
+      !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 10 ||
+      q.options.some(option => typeof option !== "string" || !option.trim() || option.length > 1000) ||
+      !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex >= q.options.length
+    )) {
+      return res.status(400).json({ error: "Проверьте варианты и правильный ответ в вопросе №" + (index + 1) + "." });
+    }
+    if (q.type === "open" && !String(q.expectedAnswer || "").trim() && !(Array.isArray(q.expectedAnswers) && q.expectedAnswers.some(value => String(value).trim()))) {
+      return res.status(400).json({ error: "Добавьте эталонный ответ для открытого вопроса №" + (index + 1) + "." });
+    }
+    if (q.type === "open" && (!Number.isFinite(Number(q.maxPoints || 1)) || Number(q.maxPoints || 1) <= 0 || Number(q.maxPoints || 1) > 100)) {
+      return res.status(400).json({ error: "Укажите корректный maxPoints для открытого вопроса №" + (index + 1) + "." });
+    }
+  }
+  const variants = openTestVariants();
+  const id = String(req.body?.id || ("open-" + crypto.randomBytes(5).toString("hex"))).trim();
+  if (!/^[A-Za-z0-9_-]{3,80}$/.test(id)) {
+    return res.status(400).json({ error: "ID варианта должен содержать 3–80 латинских букв, цифр, дефисов или подчёркиваний." });
+  }
+  const existingIndex = variants.findIndex(v => v.id === id);
+  const hasAttempts = openTestParticipants().some(user => Boolean(user.attempts?.[id]));
+  if (existingIndex >= 0 && hasAttempts) {
+    return res.status(409).json({ error: "По этому варианту уже начались попытки. Создай новый вариант с другим ID, чтобы не менять результаты участников." });
+  }
+  const variant = {
+    id,
+    title,
+    enabled: Boolean(req.body?.enabled),
+    questions: incoming.map((q, index) => ({
+      id: String(q.id || (id + "-q" + (index + 1))),
+      type: q.type,
+      text: String(q.text),
+      options: q.type === "test" ? q.options.map(String) : undefined,
+      correctIndex: q.type === "test" ? Number(q.correctIndex) : undefined,
+      expectedAnswer: q.type === "open" ? String(q.expectedAnswer || q.expectedAnswers?.[0] || "").trim() : undefined,
+      expectedAnswers: q.type === "open" && Array.isArray(q.expectedAnswers) ? q.expectedAnswers.map(String) : undefined,
+      maxPoints: q.type === "open" ? Number(q.maxPoints || 1) : undefined,
+      difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0,
+      difficultyCalibrated: q.type === "test" && q.difficultyCalibrated === true
+    })),
+    updatedAt: new Date().toISOString()
+  };
+  if (existingIndex >= 0) variants[existingIndex] = variant;
+  else variants.push(variant);
+  updateJson(OPEN_TEST_FILES.variants, variants);
+  res.json({ success: true, id, title, enabled: variant.enabled, questionCount: variant.questions.length });
+});
+
+app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) => {
+  if (!bot) return res.status(503).json({ ok: false, message: "BOT_TOKEN не настроен." });
+  try {
+    const chat = await bot.getChat(OPEN_TEST_CHANNEL);
+    const me = await bot.getMe();
+    const member = await bot.getChatMember(chat.id, me.id);
+    const ok = ["creator", "administrator"].includes(member.status) &&
+      (member.status === "creator" || member.can_invite_users === true);
+    res.json({
+      ok,
+      channel: chat.title || OPEN_TEST_CHANNEL,
+      botStatus: member.status,
+      canInviteUsers: member.status === "creator" || member.can_invite_users === true,
+      message: ok ? "Бот может создавать приглашения." : "Бот должен быть администратором с правом приглашать пользователей."
+    });
+  } catch (error) {
+    res.status(200).json({
+      ok: false,
+      message: "Не удалось проверить канал. Проверьте username канала и права бота.",
+      detail: error.message
+    });
+  }
+});
+
+
+// OPEN TESTING — independent attempts, Rasch results and certificates
+const OPEN_CERT_DIR = path.join(DATA_DIR, "open-test-certificates");
+fs.mkdirSync(OPEN_CERT_DIR, { recursive: true });
+function saveOpenTestUser(user) {
+  const list = openTestParticipants();
+  const index = list.findIndex(p => String(p.telegramId) === String(user.telegramId));
+  if (index >= 0) list[index] = user; else list.push(user);
+  saveOpenTestParticipants(list);
+}
+function getOpenTestUserByTelegramId(id) {
+  return openTestParticipants().find(p => String(p.telegramId) === String(id));
+}
+function normalizeOpenAnswer(value) {
+  return String(value ?? "").normalize("NFKC").toLocaleLowerCase("ru-RU")
+    .replace(/ё/g, "е").replace(/[«»"' \`]/g, "")
+    .replace(/[^\p{L}\p{N}%\- ]/gu, " ").replace(/\s+/g, " ").trim();
+}
+function isOpenAnswerCorrect(question, answer) {
+  const submitted = normalizeOpenAnswer(answer);
+  if (!submitted) return false;
+  // Always include the primary expected answer as well as its accepted aliases.
+  // This prevents the main answer from being accidentally ignored when aliases exist.
+  const expected = [
+    question.expectedAnswer,
+    ...(Array.isArray(question.expectedAnswers) ? question.expectedAnswers : [])
+  ]
+    .filter(value => String(value ?? "").trim())
+    .map(normalizeOpenAnswer)
+    .filter(Boolean);
+  return expected.includes(submitted);
+}
+function estimateOpenTestRasch(testQuestions, answers) {
+  const items = testQuestions.map(q => ({
+    b: Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0,
+    y: String(answers[q.id]) === String(q.correctIndex) ? 1 : 0
+  }));
+  let theta = 0;
+  for (let step = 0; step < 40; step++) {
+    let gradient = -theta, information = 1;
+    for (const item of items) {
+      const p = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, theta - item.b))));
+      gradient += item.y - p;
+      information += p * (1 - p);
+    }
+    const change = gradient / information;
+    theta += change;
+    if (Math.abs(change) < 0.00001) break;
+  }
+  return Number(theta.toFixed(3));
+}
+function openTestAttemptSummary(variant, attempt) {
+  const questions = variant.questions || [];
+  const tests = questions.filter(q => q.type === "test");
+  const opens = questions.filter(q => q.type === "open");
+  const testCorrect = tests.filter(q => String(attempt.answers?.[q.id]) === String(q.correctIndex)).length;
+  const openCorrect = opens.filter(q => isOpenAnswerCorrect(q, attempt.answers?.[q.id])).length;
+  const totalCorrect = testCorrect + openCorrect;
+  const theta = estimateOpenTestRasch(tests, attempt.answers || {});
+  const calibrated = tests.length > 0 && tests.every(q => q.difficultyCalibrated === true);
+  return {
+    theta, testCorrect, testTotal: tests.length, openCorrect, openTotal: opens.length,
+    totalCorrect, total: questions.length,
+    percent: Number((totalCorrect / Math.max(1, questions.length) * 100).toFixed(2)),
+    calibrated,
+    scoringNote: calibrated
+      ? "Оценка θ рассчитана по калиброванным параметрам сложности заданий."
+      : "Предварительная оценка θ: параметры сложности заданий ещё не откалиброваны."
+  };
+}
+function validOpenCertificateSerial(serial) {
+  return /^LMM-OPEN-[A-F0-9]{10}$/.test(String(serial || ""));
+}
+async function generateOpenTestCertificate(user, variant, attempt) {
+  const serial = attempt.certificateSerial;
+  if (!validOpenCertificateSerial(serial)) throw new Error("Некорректный номер сертификата.");
+  const file = path.join(OPEN_CERT_DIR, serial + ".pdf");
+  const verifyUrl = WEBAPP_URL.replace(/\/$/, "") + "/api/open-tests/certificate/verify/" + serial;
+  const qr = await QRCode.toDataURL(verifyUrl);
+  const font = findCertificateFont();
+  if (!font) throw new Error("Не найден шрифт DejaVu Sans для корректного отображения кириллицы в сертификате.");
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: "A4", layout: "landscape", margins: { top: 50, bottom: 50, left: 60, right: 60 } });
+    const stream = fs.createWriteStream(file);
+    stream.on("finish", () => resolve(file));
+    stream.on("error", reject);
+    doc.on("error", reject);
+    doc.pipe(stream);
+    const width = doc.page.width;
+    doc.font(font);
+    doc.rect(22, 22, width - 44, doc.page.height - 44).lineWidth(3).stroke("#C49B51");
+    doc.rect(31, 31, width - 62, doc.page.height - 62).lineWidth(0.8).stroke("#C49B51");
+    doc.fillColor("#101B33").fontSize(28).text("LAW MAP MOCK", 0, 70, { align: "center" });
+    doc.fillColor("#C49B51").fontSize(32).text("СЕРТИФИКАТ", 0, 115, { align: "center" });
+    doc.fillColor("#555555").fontSize(13).text("О ПРОХОЖДЕНИИ ТЕСТИРОВАНИЯ", 0, 153, { align: "center" });
+    doc.fillColor("#222222").fontSize(14).text("Настоящий сертификат выдан", 0, 190, { align: "center" });
+    doc.fillColor("#101B33").fontSize(24).text(user.name || "Участник", 65, 220, { width: width - 130, align: "center" });
+    doc.fillColor("#444444").fontSize(13).text("за прохождение теста: " + variant.title, 75, 265, { width: width - 150, align: "center" });
+    doc.fillColor("#101B33").fontSize(16).text("Оценка способности Rasch (θ): " + attempt.result.theta, 0, 305, { align: "center" });
+    doc.fontSize(13).text("Правильных ответов: " + attempt.result.totalCorrect + " из " + attempt.result.total + " (" + attempt.result.percent + "%)", 0, 333, { align: "center" });
+    doc.fontSize(9).fillColor("#777777").text(attempt.result.calibrated ? "Параметры заданий откалиброваны" : "Предварительная оценка: параметры заданий не откалиброваны", 0, 360, { align: "center" });
+    doc.fillColor("#222222").fontSize(10).text("Номер сертификата: " + serial, 65, 420);
+    doc.text("Дата: " + new Date(attempt.completedAt).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" }), 65, 438);
+    doc.image(qr, width - 145, 400, { width: 75, height: 75 });
+    doc.fontSize(8).fillColor("#777777").text("Отсканируйте QR-код для проверки", width - 190, 480, { width: 165, align: "center" });
+    doc.end();
+  });
+}
+function getEnabledOpenVariant(id) { return openTestVariants().find(v => v.id === id && v.enabled); }
+function getOpenAttempt(user, variantId) { return user?.attempts?.[variantId] || null; }
+function analysisIsOpen(attempt) {
+  return Boolean(attempt?.completedAt && attempt?.analysisExpiresAt && Date.now() < new Date(attempt.analysisExpiresAt).getTime());
+}
+app.post("/api/open-tests/:variantId/start", requireParticipant, (req, res) => {
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
+  if (!variant) return res.status(404).json({ error: "Вариант не найден." });
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  if (!user?.referralVerified) return res.status(403).json({ error: "Сначала подтверди приглашение одного человека в канал." });
+  user.attempts = user.attempts || {};
+  let attempt = user.attempts[variant.id];
+  if (!variant.enabled && !attempt) return res.status(404).json({ error: "Этот вариант сейчас не опубликован." });
+  if (attempt?.status === "completed") return res.status(409).json({ error: "Этот вариант уже завершён.", completed: true });
+  if (!attempt) {
+    attempt = { status: "in_progress", startedAt: new Date().toISOString(), answers: {} };
+    user.attempts[variant.id] = attempt;
+    saveOpenTestUser(user);
+  }
+  res.json({
+    success: true, startedAt: attempt.startedAt,
+    questions: variant.questions.map(q => ({ id: q.id, type: q.type, text: q.text, options: q.type === "test" ? q.options : undefined })),
+    answers: attempt.answers || {}
+  });
+});
+function validateOpenTestAnswers(variant, incoming) {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+    return { error: "Некорректные ответы." };
+  }
+  const allowed = new Map((variant.questions || []).map(q => [q.id, q]));
+  const answers = {};
+  for (const [id, value] of Object.entries(incoming)) {
+    const question = allowed.get(id);
+    if (!question) return { error: "Обнаружен неизвестный вопрос: " + id };
+    const answer = String(value ?? "");
+    if (answer.length > 20000) return { error: "Ответ слишком длинный." };
+    if (question.type === "test" && answer !== "") {
+      const selected = Number(answer);
+      if (!Number.isInteger(selected) || selected < 0 || selected >= (question.options || []).length) {
+        return { error: "Некорректный вариант ответа: " + question.id };
+      }
+      answers[id] = String(selected);
+    } else if (question.type === "open") {
+      answers[id] = answer;
+    } else if (question.type === "test") {
+      answers[id] = "";
+    } else {
+      return { error: "Неизвестный тип вопроса: " + question.id };
+    }
+  }
+  return { answers };
+}
+app.put("/api/open-tests/:variantId/answers", requireParticipant, (req, res) => {
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
+  if (!variant) return res.status(404).json({ error: "Вариант недоступен." });
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  const attempt = getOpenAttempt(user, variant.id);
+  if (!attempt || attempt.status !== "in_progress") return res.status(409).json({ error: "Активная попытка не найдена." });
+  const checked = validateOpenTestAnswers(variant, req.body?.answers);
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  attempt.answers = { ...(attempt.answers || {}), ...checked.answers };
+  user.attempts[variant.id] = attempt;
+  saveOpenTestUser(user);
+  res.json({ success: true, saved: Object.keys(attempt.answers).length });
+});
+app.post("/api/open-tests/:variantId/finish", requireParticipant, async (req, res) => {
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
+  if (!variant) return res.status(404).json({ error: "Вариант недоступен." });
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  const attempt = getOpenAttempt(user, variant.id);
+  if (!attempt || attempt.status !== "in_progress") return res.status(409).json({ error: "Активная попытка не найдена." });
+  if (req.body?.answers !== undefined) {
+    const checked = validateOpenTestAnswers(variant, req.body.answers);
+    if (checked.error) return res.status(400).json({ error: checked.error });
+    attempt.answers = { ...(attempt.answers || {}), ...checked.answers };
+  }
+  const storedAnswers = validateOpenTestAnswers(variant, attempt.answers || {});
+  if (storedAnswers.error) return res.status(409).json({ error: "Сохранённые ответы требуют проверки: " + storedAnswers.error });
+  attempt.answers = storedAnswers.answers;
+  const completedAt = new Date();
+  attempt.status = "completed";
+  attempt.completedAt = completedAt.toISOString();
+  attempt.analysisExpiresAt = new Date(completedAt.getTime() + OPEN_TEST_ANALYSIS_HOURS * 3600000).toISOString();
+  attempt.result = openTestAttemptSummary(variant, attempt);
+  attempt.certificateSerial = "LMM-OPEN-" + crypto.randomBytes(5).toString("hex").toUpperCase();
+  try {
+    await generateOpenTestCertificate(user, variant, attempt);
+    user.attempts[variant.id] = attempt;
+    saveOpenTestUser(user);
+    res.json({
+      success: true, result: attempt.result, completedAt: attempt.completedAt,
+      analysisExpiresAt: attempt.analysisExpiresAt, certificateSerial: attempt.certificateSerial,
+      certificateUrl: "/api/open-tests/certificate/" + attempt.certificateSerial
+    });
+  } catch (error) {
+    console.error("Open-test certificate error:", error);
+    attempt.status = "in_progress";
+    delete attempt.completedAt; delete attempt.analysisExpiresAt; delete attempt.result; delete attempt.certificateSerial;
+    res.status(500).json({ error: "Не удалось создать сертификат. Ответы сохранены, попробуй завершить попытку ещё раз." });
+  }
+});
+app.get("/api/open-tests/:variantId/result", requireParticipant, (req, res) => {
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  const attempt = getOpenAttempt(user, req.params.variantId);
+  if (!attempt || attempt.status !== "completed") return res.status(404).json({ error: "Завершённый результат не найден." });
+  if (!analysisIsOpen(attempt)) return res.status(410).json({ error: "72 часа на просмотр результата и анализа истекли." });
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
+  res.json({
+    result: attempt.result, completedAt: attempt.completedAt, analysisExpiresAt: attempt.analysisExpiresAt,
+    analysis: (variant?.questions || []).map(q => ({
+      id: q.id, type: q.type, text: q.text, options: q.type === "test" ? q.options : undefined,
+      correctIndex: q.type === "test" ? q.correctIndex : undefined,
+      expectedAnswer: q.type === "open" ? q.expectedAnswer : undefined,
+      expectedAnswers: q.type === "open" ? q.expectedAnswers : undefined,
+      answer: attempt.answers?.[q.id] ?? "",
+      correct: q.type === "test"
+        ? String(attempt.answers?.[q.id]) === String(q.correctIndex)
+        : isOpenAnswerCorrect(q, attempt.answers?.[q.id])
+    }))
+  });
+});
+app.get("/api/open-tests/certificate/:serial", requireParticipant, (req, res) => {
+  const user = getOpenTestUserByTelegramId(req.telegramUser.id);
+  const attempt = Object.values(user?.attempts || {}).find(a => a.certificateSerial === req.params.serial);
+  if (!attempt || !validOpenCertificateSerial(req.params.serial)) return res.status(404).json({ error: "Сертификат не найден." });
+  const file = path.join(OPEN_CERT_DIR, req.params.serial + ".pdf");
+  if (!fs.existsSync(file)) return res.status(404).json({ error: "Файл сертификата не найден." });
+  res.download(file);
+});
+app.get("/api/open-tests/certificate/verify/:serial", (req, res) => {
+  const serial = req.params.serial;
+  if (!validOpenCertificateSerial(serial)) return res.status(400).json({ valid: false });
+  const user = openTestParticipants().find(p =>
+    Object.values(p.attempts || {}).some(a => a.certificateSerial === serial && a.status === "completed")
+  );
+  if (!user) return res.status(404).json({ valid: false, message: "Сертификат не найден." });
+  const variantId = Object.keys(user.attempts).find(id => user.attempts[id].certificateSerial === serial);
+  const variant = openTestVariants().find(v => v.id === variantId);
+  const attempt = user.attempts[variantId];
+  res.json({
+    valid: true, project: "LAW MAP MOCK — Открытое тестирование",
+    participant: user.name, variant: variant?.title || "Вариант",
+    serial, theta: attempt.result?.theta, completedAt: attempt.completedAt
+  });
+});
+app.get("/api/admin/open-tests/attempts", requireAdmin, (req, res) => {
+  const variants = openTestVariants(), rows = [];
+  for (const user of openTestParticipants()) {
+    for (const [variantId, attempt] of Object.entries(user.attempts || {})) {
+      const variant = variants.find(v => v.id === variantId);
+      rows.push({
+        telegramId: user.telegramId, name: user.name, variantId,
+        variantTitle: variant?.title || variantId, status: attempt.status,
+        startedAt: attempt.startedAt || null, completedAt: attempt.completedAt || null,
+        analysisExpiresAt: attempt.analysisExpiresAt || null, analysisOpen: analysisIsOpen(attempt),
+        result: attempt.result || null, certificateSerial: attempt.certificateSerial || null
+      });
+    }
+  }
+  res.json(rows);
+});
+app.patch("/api/admin/open-tests/variants/:id", requireAdmin, (req, res) => {
+  const variants = openTestVariants(), variant = variants.find(v => v.id === req.params.id);
+  if (!variant) return res.status(404).json({ error: "Вариант не найден." });
+  if (typeof req.body?.enabled !== "boolean") return res.status(400).json({ error: "Укажи enabled: true или false." });
+  variant.enabled = req.body.enabled;
+  variant.updatedAt = new Date().toISOString();
+  updateJson(OPEN_TEST_FILES.variants, variants);
+  res.json({ success: true, id: variant.id, enabled: variant.enabled });
 });
 
 app.get("/api/config", (req, res) => {
@@ -2113,7 +2642,11 @@ app.get("/admin", (req, res) => {
 
 if (BOT_TOKEN) {
   bot = new TelegramBot(BOT_TOKEN, {
-    polling: true
+    polling: {
+      params: {
+        allowed_updates: ["message", "chat_member"]
+      }
+    }
   });
 
   bot.onText(/\/start/, msg => {
@@ -2139,6 +2672,42 @@ if (BOT_TOKEN) {
       ),
       { reply_markup: keyboard }
     );
+  });
+
+  bot.on("chat_member", update => {
+    try {
+      if (String(update.chat?.username || "").toLowerCase() !== OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase()) return;
+      const oldMember = update.old_chat_member;
+      const newMember = update.new_chat_member;
+      if (isTelegramMember(oldMember) || !isTelegramMember(newMember)) return;
+
+      const inviteLink = update.invite_link?.invite_link;
+      const joinedTelegramId = String(newMember.user?.id || "");
+      if (!inviteLink || !joinedTelegramId) return;
+
+      const invites = openTestInvites();
+      const invite = invites.find(item => item.inviteLink === inviteLink);
+      if (!invite || invite.usedAt) return;
+
+      invite.usedAt = new Date().toISOString();
+      invite.joinedTelegramId = joinedTelegramId;
+      invite.selfJoin = String(invite.inviterTelegramId) === joinedTelegramId;
+      saveOpenTestInvites(invites);
+
+      // A self-join consumes Telegram's one-use link but must not unlock access.
+      // Marking it used lets the inviter request a fresh link instead of being stuck.
+      if (invite.selfJoin) return;
+
+      const users = openTestParticipants();
+      const inviter = users.find(item => String(item.telegramId) === String(invite.inviterTelegramId));
+      if (inviter && !inviter.referralVerified) {
+        inviter.referralVerified = true;
+        inviter.referralVerifiedAt = invite.usedAt;
+        saveOpenTestParticipants(users);
+      }
+    } catch (error) {
+      console.error("Open-test referral update error:", error.message);
+    }
   });
 
   bot.on("polling_error", error => {
