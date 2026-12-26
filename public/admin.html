@@ -258,7 +258,7 @@
         </div>
         <div class="panel">
           <h2>Добавить или обновить вариант</h2>
-          <p>Загрузи JSON с названием и 45 вопросами: 35 тестовых и 10 открытых. Для тестовых вопросов укажи options, correctIndex (с нуля) и difficulty; для открытых — expectedAnswer.</p>
+          <p>Загрузи JSON с названием и 45 вопросами: 35 тестовых и 10 открытых. Для тестовых вопросов укажи options, correctIndex (с нуля) и difficulty. Только после реальной калибровки добавляй difficultyCalibrated: true. Иначе Rasch-оценка будет предварительной. Для открытых вопросов — expectedAnswer или expectedAnswers (список допустимых формулировок).</p>
           <label for="open-test-json-title">Название варианта</label>
           <input id="open-test-json-title" type="text" placeholder="ТЕСТ ПО НАЦИОНАЛЬНОМУ СЕРТИФИКАТУ I-ТЕСТ">
           <label for="open-test-json-id">ID варианта (оставь пустым для нового)</label>
