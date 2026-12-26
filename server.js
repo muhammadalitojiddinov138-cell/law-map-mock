@@ -895,7 +895,7 @@ function openTestVariants() {
   if (Array.isArray(data) && data.length) return data;
 
   // Seed only the separate open-testing store; never touch main exam files.
-  const seedPath = path.join(__dirname, "data", "open-test-variant-1.seed.json");
+  const seedPath = path.join(__dirname, "seeds", "open-test-variant-1.seed.json");
   if (fs.existsSync(seedPath)) {
     try {
       const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
