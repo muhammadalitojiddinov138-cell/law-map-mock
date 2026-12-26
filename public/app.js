@@ -200,10 +200,13 @@ async function initializeRegistration() {
   }
 
   if (state.status === "finished") {
+    // The main exam may be over, but independent open testing remains available.
+    $("start-button").disabled = true;
+    $("start-button").textContent = "Основной экзамен завершён";
     $("waiting-status").textContent =
-      "Экзамен завершён. Регистрация и начало новых попыток недоступны.";
+      "Основной экзамен завершён. Открытое тестирование доступно ниже.";
 
-    showScreen("waiting-screen");
+    showScreen("home-screen");
     return;
   }
 
