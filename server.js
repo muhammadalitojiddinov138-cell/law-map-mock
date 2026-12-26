@@ -2676,27 +2676,57 @@ if (BOT_TOKEN) {
 
   bot.on("chat_member", update => {
     try {
-      if (String(update.chat?.username || "").toLowerCase() !== OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase()) return;
+      const channelUsername = String(update.chat?.username || "").toLowerCase();
+      const expectedChannel = OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase();
       const oldMember = update.old_chat_member;
       const newMember = update.new_chat_member;
-      if (isTelegramMember(oldMember) || !isTelegramMember(newMember)) return;
-
       const inviteLink = update.invite_link?.invite_link;
-      const joinedTelegramId = String(newMember.user?.id || "");
-      if (!inviteLink || !joinedTelegramId) return;
+      const joinedTelegramId = String(newMember?.user?.id || "");
+
+      console.log("Open-test chat_member diagnostic:", JSON.stringify({
+        chatId: update.chat?.id || null,
+        chatUsername: channelUsername || null,
+        expectedChannel,
+        oldStatus: oldMember?.status || null,
+        newStatus: newMember?.status || null,
+        isJoin: !isTelegramMember(oldMember) && isTelegramMember(newMember),
+        hasInviteLink: Boolean(inviteLink),
+        joinedUserPresent: Boolean(joinedTelegramId)
+      }));
+
+      if (channelUsername !== expectedChannel) {
+        console.warn("Open-test referral ignored: unexpected channel username.");
+        return;
+      }
+      if (isTelegramMember(oldMember) || !isTelegramMember(newMember)) {
+        console.log("Open-test referral ignored: update is not a new membership.");
+        return;
+      }
+      if (!inviteLink || !joinedTelegramId) {
+        console.warn("Open-test referral ignored: Telegram update has no invite link or joining user.");
+        return;
+      }
 
       const invites = openTestInvites();
       const invite = invites.find(item => item.inviteLink === inviteLink);
-      if (!invite || invite.usedAt) return;
+      if (!invite) {
+        console.warn("Open-test referral ignored: invite link was not found in persistent invite records.");
+        return;
+      }
+      if (invite.usedAt) {
+        console.warn("Open-test referral ignored: invite link was already marked as used.");
+        return;
+      }
 
       invite.usedAt = new Date().toISOString();
       invite.joinedTelegramId = joinedTelegramId;
       invite.selfJoin = String(invite.inviterTelegramId) === joinedTelegramId;
       saveOpenTestInvites(invites);
 
-      // A self-join consumes Telegram's one-use link but must not unlock access.
-      // Marking it used lets the inviter request a fresh link instead of being stuck.
-      if (invite.selfJoin) return;
+      if (invite.selfJoin) {
+        console.warn("Open-test referral ignored: inviter joined using their own link.");
+        return;
+      }
 
       const users = openTestParticipants();
       const inviter = users.find(item => String(item.telegramId) === String(invite.inviterTelegramId));
@@ -2704,6 +2734,9 @@ if (BOT_TOKEN) {
         inviter.referralVerified = true;
         inviter.referralVerifiedAt = invite.usedAt;
         saveOpenTestParticipants(users);
+        console.log("Open-test referral verified successfully.");
+      } else {
+        console.warn("Open-test referral matched an invite, but inviter record was not found or was already verified.");
       }
     } catch (error) {
       console.error("Open-test referral update error:", error.message);
