@@ -45,7 +45,9 @@ const telegramDiagnostics = {
   pollingStarted: false,
   pollingError: null,
   lastChatMemberUpdateAt: null,
-  lastChatMemberUpdate: null
+  lastChatMemberUpdate: null,
+  lastJoinRequestUpdateAt: null,
+  lastJoinRequestUpdate: null
 };
 
 const CONFIG = {
@@ -1129,6 +1131,8 @@ app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) =>
       pendingUpdateCount: webhookInfo?.pending_update_count || 0,
       lastChatMemberUpdateAt: telegramDiagnostics.lastChatMemberUpdateAt,
       lastChatMemberUpdate: telegramDiagnostics.lastChatMemberUpdate,
+      lastJoinRequestUpdateAt: telegramDiagnostics.lastJoinRequestUpdateAt,
+      lastJoinRequestUpdate: telegramDiagnostics.lastJoinRequestUpdate,
       message: !isAdmin ? "Бот не является администратором канала." :
         !canInvite ? "У бота нет права приглашать пользователей." :
         webhookInfo?.url ? "У Telegram всё ещё настроен webhook; polling может не получать обновления." :
@@ -2778,6 +2782,13 @@ if (BOT_TOKEN) {
 
   // Join-request updates are more reliable for referral attribution than chat_member updates.
   bot.on("chat_join_request", async request => {
+    telegramDiagnostics.lastJoinRequestUpdateAt = new Date().toISOString();
+    telegramDiagnostics.lastJoinRequestUpdate = {
+      chatId: request.chat?.id || null,
+      chatUsername: request.chat?.username || null,
+      hasInviteLink: Boolean(request.invite_link?.invite_link),
+      joinedUserPresent: Boolean(request.from?.id)
+    };
     const chatId = request.chat?.id;
     const joinedTelegramId = String(request.from?.id || "");
     const inviteLink = request.invite_link?.invite_link;
