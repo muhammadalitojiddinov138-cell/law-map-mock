@@ -883,6 +883,22 @@ app.get("/api/health", (req, res) => {
 
 function openTestVariants() {
   const data = readJson(OPEN_TEST_FILES.variants, []);
+  if (Array.isArray(data) && data.length) return data;
+
+  // Seed only the separate open-testing store; never touch main exam files.
+  const seedPath = path.join(__dirname, "data", "open-test-variant-1.seed.json");
+  if (fs.existsSync(seedPath)) {
+    try {
+      const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+      if (seed && seed.id === "national-certificate-1" && Array.isArray(seed.questions) &&
+          seed.questions.length === 45 && !data.some(v => v.id === seed.id)) {
+        updateJson(OPEN_TEST_FILES.variants, [seed]);
+        return [seed];
+      }
+    } catch (error) {
+      console.error("Не удалось загрузить seed открытого тестирования:", error.message);
+    }
+  }
   return Array.isArray(data) ? data : [];
 }
 
