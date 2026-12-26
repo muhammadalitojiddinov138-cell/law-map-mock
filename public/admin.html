@@ -40,6 +40,7 @@
         <button class="nav-button" data-page="results">Проверка и результаты</button>
         <button class="nav-button" data-page="certificates">Сертификаты</button>
         <button class="nav-button" data-page="schedule">Расписание</button>
+        <button class="nav-button" data-page="open-tests">Открытое тестирование</button>
       </nav>
 
       <button id="logout-button" class="logout-button">Выйти</button>
@@ -246,6 +247,37 @@
         </div>
       </section>
 
+      <!-- OPEN TESTS -->
+      <section id="page-open-tests" class="page">
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Проверка Telegram-канала</h2>
+            <button id="check-open-test-channel" class="button secondary">Проверить права бота</button>
+          </div>
+          <p id="open-test-channel-status" class="form-message">Канал: @law_basicss</p>
+        </div>
+        <div class="panel">
+          <h2>Добавить или обновить вариант</h2>
+          <p>Загрузи JSON с названием и 45 вопросами: 35 тестовых и 10 открытых. Для тестовых вопросов укажи options, correctIndex (с нуля) и difficulty; для открытых — expectedAnswer.</p>
+          <label for="open-test-json-title">Название варианта</label>
+          <input id="open-test-json-title" type="text" placeholder="ТЕСТ ПО НАЦИОНАЛЬНОМУ СЕРТИФИКАТУ I-ТЕСТ">
+          <label for="open-test-json-id">ID варианта (оставь пустым для нового)</label>
+          <input id="open-test-json-id" type="text" placeholder="Например: national-certificate-1">
+          <label for="open-test-json">JSON-массив вопросов</label>
+          <textarea id="open-test-json" rows="14" placeholder='[{"type":"test","text":"...","options":["A","B","C","D"],"correctIndex":1,"difficulty":0},{"type":"open","text":"...","expectedAnswer":"..."}]'></textarea>
+          <label class="checkbox-label"><input id="open-test-enabled" type="checkbox"> Опубликовать вариант сразу</label>
+          <button id="save-open-test-variant" class="button primary">Сохранить вариант</button>
+          <p id="open-test-save-message" class="form-message"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-heading">
+            <h2>Сохранённые варианты</h2>
+            <button id="refresh-open-test-variants" class="button secondary">Обновить</button>
+          </div>
+          <div id="open-test-variants-admin" class="data-list"></div>
+        </div>
+      </section>
+
       <!-- SCHEDULE -->
       <section id="page-schedule" class="page">
         <div class="panel">
@@ -266,5 +298,6 @@
 </div>
 
 <script src="/admin.js"></script>
+<script src="/open-tests-admin.js"></script>
 </body>
 </html>
