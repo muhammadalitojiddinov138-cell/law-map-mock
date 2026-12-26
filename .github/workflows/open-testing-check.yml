@@ -42,6 +42,9 @@ jobs:
           node --check public/open-tests.js
           node --check public/open-tests-admin.js
 
+      - name: Run open testing logic tests
+        run: npm test
+
       - name: Validate open test seed JSON
         run: |
           node <<'NODE'
