@@ -18,6 +18,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Verify bundled Cyrillic font
+        run: node -e "const fs=require('fs'); const p=require.resolve('dejavu-fonts-ttf/package.json'); const f=require('path').join(require('path').dirname(p),'ttf','DejaVuSans.ttf'); if(!fs.existsSync(f)) throw new Error('DejaVuSans.ttf missing'); console.log('Cyrillic font OK:',f);"
+
       - name: Check JavaScript syntax
         run: |
           node --check server.js
