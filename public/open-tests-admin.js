@@ -10,7 +10,16 @@ async function checkOpenTestChannel() {
     const data = await api("/api/admin/open-tests/channel-check");
     target.textContent = (data.ok ? "✓ " : "⚠ ") + (data.channel || "@law_basicss") +
       " — " + (data.message || "") +
-      (data.botStatus ? " Статус: " + data.botStatus + "." : "");
+      (data.botStatus ? " Статус бота: " + data.botStatus + "." : "") +
+      " Polling: " + (data.pollingStarted ? "запущен" : "не запущен") +
+      (data.webhookConfigured ? ". Webhook: включён" : ". Webhook: выключен") +
+      (data.pollingError ? ". Ошибка: " + data.pollingError : "") +
+      (data.lastChatMemberUpdateAt ? ". Последнее событие вступления: " + formatDate(data.lastChatMemberUpdateAt) +
+        " (" + (data.lastChatMemberUpdate?.chatUsername || data.lastChatMemberUpdate?.chatId || "канал") +
+        ", " + (data.lastChatMemberUpdate?.oldStatus || "?") + " → " +
+        (data.lastChatMemberUpdate?.newStatus || "?") + ", invite link: " +
+        (data.lastChatMemberUpdate?.hasInviteLink ? "да" : "нет") + ")" :
+        ". Событий вступления после запуска пока не получено.");
   } catch (error) {
     target.textContent = error.message;
   }
