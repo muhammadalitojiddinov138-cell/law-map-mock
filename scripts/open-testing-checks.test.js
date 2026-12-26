@@ -54,11 +54,11 @@ test("open answer normalization accepts equivalent punctuation, case and ё/е",
   assert.equal(answerHelpers.isOpenAnswerCorrect({
     expectedAnswer: "ЗАДЕРЖАНИЕ",
     expectedAnswers: ["арест"]
-  }, "задержание"));
+  }, "задержание"), true);
   assert.equal(answerHelpers.isOpenAnswerCorrect({
     expectedAnswer: "ЗАДЕРЖАНИЕ",
     expectedAnswers: ["арест"]
-  }, "арест"));
+  }, "арест"), true);
   assert.equal(answerHelpers.isOpenAnswerCorrect({ expectedAnswer: "ЗАДЕРЖАНИЕ" }, ""), false);
 });
 
