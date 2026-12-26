@@ -2687,11 +2687,16 @@ if (BOT_TOKEN) {
 
       const invites = openTestInvites();
       const invite = invites.find(item => item.inviteLink === inviteLink);
-      if (!invite || invite.usedAt || String(invite.inviterTelegramId) === joinedTelegramId) return;
+      if (!invite || invite.usedAt) return;
 
       invite.usedAt = new Date().toISOString();
       invite.joinedTelegramId = joinedTelegramId;
+      invite.selfJoin = String(invite.inviterTelegramId) === joinedTelegramId;
       saveOpenTestInvites(invites);
+
+      // A self-join consumes Telegram's one-use link but must not unlock access.
+      // Marking it used lets the inviter request a fresh link instead of being stuck.
+      if (invite.selfJoin) return;
 
       const users = openTestParticipants();
       const inviter = users.find(item => String(item.telegramId) === String(invite.inviterTelegramId));
