@@ -164,26 +164,30 @@
 
   async function downloadCertificate(serial) {
     if (!serial) return;
+    const button = document.querySelector('[data-download-certificate="' + serial + '"]') ||
+      ($("open-test-result-certificate")?.dataset.serial === serial ? $("open-test-result-certificate") : null);
+    const oldText = button?.textContent;
+    if (button) { button.disabled = true; button.textContent = "Готовим сертификат..."; }
     try {
-      const response = await fetch("/api/open-tests/certificate/" + encodeURIComponent(serial), {
-        credentials:"same-origin",
-        headers:{ "X-Telegram-Init-Data": tg?.initData || "" }
+      const ticket = await api("/api/open-tests/certificate/" + encodeURIComponent(serial) + "/ticket", {
+        method:"POST", body:"{}"
       });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || "Не удалось скачать сертификат.");
+      const url = new URL(ticket.downloadUrl, window.location.origin).href;
+      if (typeof tg?.downloadFile === "function") {
+        tg.downloadFile({ url, file_name: serial + ".pdf" }, wasDownloaded => {
+          if (!wasDownloaded) alert("Скачивание отменено. Нажми «Скачать сертификат PDF» ещё раз.");
+        });
+      } else {
+        window.location.href = url;
       }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url; link.download = serial + ".pdf";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      // Do not revoke immediately: Telegram's embedded browser may start
-      // consuming the Blob URL after the click handler has returned.
-      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (error) { alert(error.message); }
+    } catch (error) {
+      alert(error.message || "Не удалось подготовить сертификат.");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = oldText || "Скачать сертификат";
+      }
+    }
   }
 
   $("open-tests-button")?.addEventListener("click", showOpenTests);
