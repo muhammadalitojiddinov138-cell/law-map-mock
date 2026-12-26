@@ -14,12 +14,11 @@ async function checkOpenTestChannel() {
       " Polling: " + (data.pollingStarted ? "запущен" : "не запущен") +
       (data.webhookConfigured ? ". Webhook: включён" : ". Webhook: выключен") +
       (data.pollingError ? ". Ошибка: " + data.pollingError : "") +
-      (data.lastChatMemberUpdateAt ? ". Последнее событие вступления: " + formatDate(data.lastChatMemberUpdateAt) +
-        " (" + (data.lastChatMemberUpdate?.chatUsername || data.lastChatMemberUpdate?.chatId || "канал") +
-        ", " + (data.lastChatMemberUpdate?.oldStatus || "?") + " → " +
-        (data.lastChatMemberUpdate?.newStatus || "?") + ", invite link: " +
-        (data.lastChatMemberUpdate?.hasInviteLink ? "да" : "нет") + ")" :
-        ". Событий вступления после запуска пока не получено.");
+      (data.lastJoinRequestUpdateAt ? ". Последняя заявка на вступление: " + formatDate(data.lastJoinRequestUpdateAt) +
+        " (" + (data.lastJoinRequestUpdate?.chatUsername || data.lastJoinRequestUpdate?.chatId || "канал") +
+        ", invite link: " + (data.lastJoinRequestUpdate?.hasInviteLink ? "да" : "нет") + ")" :
+        ". Заявок на вступление после запуска пока не получено.") +
+      (data.lastChatMemberUpdateAt ? ". Событие chat_member: " + formatDate(data.lastChatMemberUpdateAt) : "");
   } catch (error) {
     target.textContent = error.message;
   }
