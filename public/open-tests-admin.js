@@ -1,5 +1,5 @@
 async function loadOpenTestAdmin() {
-  await Promise.all([loadOpenTestVariants(), checkOpenTestChannel()]);
+  await Promise.all([loadOpenTestVariants(), checkOpenTestChannel(), loadOpenTestAttempts()]);
 }
 
 async function checkOpenTestChannel() {
@@ -26,15 +26,46 @@ async function loadOpenTestVariants() {
       '</strong><p>' + escapeHtml(v.id) + ' · ' + v.questionCount +
       ' вопросов (' + v.testCount + ' тестовых, ' + v.openCount +
       ' открытых) · ' + (v.enabled ? "Опубликован" : "Черновик") +
-      '</p></div></article>'
+      '</p></div><div class="item-actions"><button class="button secondary" data-toggle-open-variant="' + escapeHtml(v.id) + '" data-enabled="' + (!v.enabled) + '">' +
+      (v.enabled ? "Снять с публикации" : "Опубликовать") + '</button></div></article>'
     ).join("") || "<p>Варианты пока не добавлены.</p>";
-  } catch (error) {
-    target.textContent = error.message;
-  }
+  } catch (error) { target.textContent = error.message; }
 }
+
+async function loadOpenTestAttempts() {
+  const target = document.getElementById("open-test-attempts-admin");
+  if (!target) return;
+  try {
+    const rows = await api("/api/admin/open-tests/attempts");
+    target.innerHTML = rows.map(row =>
+      '<article class="data-item"><div><strong>' + escapeHtml(row.name || "Участник") +
+      '</strong><p>' + escapeHtml(row.variantTitle) + ' · ' + escapeHtml(row.status) +
+      '</p><p>Начало: ' + escapeHtml(formatDate(row.startedAt)) +
+      ' · Завершение: ' + escapeHtml(formatDate(row.completedAt)) +
+      '</p><p>Анализ: ' + (row.analysisOpen ? "доступен до " + escapeHtml(formatDate(row.analysisExpiresAt)) : row.completedAt ? "закрыт" : "ещё не завершён") +
+      (row.result ? ' · θ = ' + escapeHtml(row.result.theta) + ' · ' + escapeHtml(row.result.totalCorrect) + '/' + escapeHtml(row.result.total) : '') +
+      '</p>' + (row.certificateSerial ? '<p>Сертификат: ' + escapeHtml(row.certificateSerial) + '</p>' : '') +
+      '</div></article>'
+    ).join("") || "<p>Попыток пока нет.</p>";
+  } catch (error) { target.textContent = error.message; }
+}
+
+document.getElementById("open-test-variants-admin")?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-toggle-open-variant]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    await api("/api/admin/open-tests/variants/" + encodeURIComponent(button.dataset.toggleOpenVariant), {
+      method:"PATCH", body:JSON.stringify({ enabled:button.dataset.enabled === "true" })
+    });
+    await loadOpenTestVariants();
+  } catch (error) { alert(error.message); }
+  finally { button.disabled = false; }
+});
 
 document.getElementById("check-open-test-channel")?.addEventListener("click", checkOpenTestChannel);
 document.getElementById("refresh-open-test-variants")?.addEventListener("click", loadOpenTestVariants);
+document.getElementById("refresh-open-test-attempts")?.addEventListener("click", loadOpenTestAttempts);
 document.getElementById("save-open-test-variant")?.addEventListener("click", async () => {
   const message = document.getElementById("open-test-save-message");
   const title = document.getElementById("open-test-json-title").value.trim();
