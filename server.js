@@ -998,7 +998,8 @@ app.get("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
     enabled: Boolean(v.enabled),
     questionCount: (v.questions || []).length,
     testCount: (v.questions || []).filter(q => q.type === "test").length,
-    openCount: (v.questions || []).filter(q => q.type === "open").length
+    openCount: (v.questions || []).filter(q => q.type === "open").length,
+    calibratedItems: (v.questions || []).filter(q => q.type === "test" && q.difficultyCalibrated === true).length
   })));
 });
 
@@ -1044,7 +1045,7 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
       text: String(q.text),
       options: q.type === "test" ? q.options.map(String) : undefined,
       correctIndex: q.type === "test" ? Number(q.correctIndex) : undefined,
-      expectedAnswer: q.type === "open" ? String(q.expectedAnswer).trim() : undefined,
+      expectedAnswer: q.type === "open" ? String(q.expectedAnswer || q.expectedAnswers?.[0] || "").trim() : undefined,
       expectedAnswers: q.type === "open" && Array.isArray(q.expectedAnswers) ? q.expectedAnswers.map(String) : undefined,
       maxPoints: q.type === "open" ? Number(q.maxPoints || 1) : undefined,
       difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0,
