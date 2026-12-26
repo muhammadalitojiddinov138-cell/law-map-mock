@@ -923,7 +923,7 @@ function isTelegramMember(member) {
 
 app.get("/api/open-tests/status", requireParticipant, (req, res) => {
   const user = openTestUser(req);
-  const variants = openTestVariants().filter(v => v.enabled);
+  const variants = openTestVariants().filter(v => v.enabled || Boolean(user.attempts?.[v.id]));
   const now = Date.now();
   const attempts = user.attempts || {};
   res.json({
