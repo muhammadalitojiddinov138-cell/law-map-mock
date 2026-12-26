@@ -2641,13 +2641,9 @@ app.get("/admin", (req, res) => {
 // ==================================================
 
 if (BOT_TOKEN) {
-  bot = new TelegramBot(BOT_TOKEN, {
-    polling: {
-      params: {
-        allowed_updates: ["message", "chat_member"]
-      }
-    }
-  });
+  // Start polling only after handlers are registered and any old webhook is removed.
+  // A configured webhook prevents Telegram long polling from receiving updates.
+  bot = new TelegramBot(BOT_TOKEN, { polling: false });
 
   bot.onText(/\/start/, msg => {
     const keyboard = WEBAPP_URL
@@ -2749,6 +2745,30 @@ if (BOT_TOKEN) {
       error.message
     );
   });
+
+  (async () => {
+    try {
+      const webhookInfo = await bot.getWebHookInfo();
+      console.log("Telegram webhook status:", JSON.stringify({
+        configured: Boolean(webhookInfo?.url),
+        pendingUpdateCount: webhookInfo?.pending_update_count || 0
+      }));
+
+      if (webhookInfo?.url) {
+        await bot.deleteWebHook({ drop_pending_updates: false });
+        console.log("Telegram webhook removed; pending updates preserved.");
+      }
+
+      await bot.startPolling({
+        params: {
+          allowed_updates: ["message", "chat_member"]
+        }
+      });
+      console.log("Telegram long polling started for message and chat_member updates.");
+    } catch (error) {
+      console.error("Telegram polling startup error:", error.message);
+    }
+  })();
 
   console.log("Telegram bot is enabled.");
 } else {
