@@ -991,11 +991,17 @@ app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
       saveOpenTestParticipants(users);
     }
     if (user.referralVerified) return res.json({ verified: true });
-    const existing = openTestInvites().find(i => String(i.inviterTelegramId) === userId && !i.usedAt);
+    const invitesBefore = openTestInvites();
+    const existing = invitesBefore.find(i => String(i.inviterTelegramId) === userId && !i.usedAt && i.joinRequest === true);
     if (existing) return res.json({ inviteLink: existing.inviteLink, verified: false });
 
+    // Retire older one-click links: join-request links provide a reliable Telegram update.
+    invitesBefore.forEach(i => {
+      if (String(i.inviterTelegramId) === userId && !i.usedAt) i.usedAt = new Date().toISOString();
+    });
+    saveOpenTestInvites(invitesBefore);
     const link = await bot.createChatInviteLink(OPEN_TEST_CHANNEL, {
-      member_limit: 1,
+      creates_join_request: true,
       name: ("LMM-" + userId).slice(0, 32)
     });
     const invites = openTestInvites();
@@ -1003,6 +1009,7 @@ app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
       inviteLink: link.invite_link,
       inviterTelegramId: userId,
       createdAt: new Date().toISOString(),
+      joinRequest: true,
       usedAt: null
     });
     saveOpenTestInvites(invites);
@@ -2769,6 +2776,42 @@ if (BOT_TOKEN) {
     }
   });
 
+  // Join-request updates are more reliable for referral attribution than chat_member updates.
+  bot.on("chat_join_request", async request => {
+    const chatId = request.chat?.id;
+    const joinedTelegramId = String(request.from?.id || "");
+    const inviteLink = request.invite_link?.invite_link;
+    console.log("Open-test chat_join_request received:", JSON.stringify({
+      chatId,
+      chatUsername: request.chat?.username || null,
+      hasInviteLink: Boolean(inviteLink),
+      joinedUserPresent: Boolean(joinedTelegramId)
+    }));
+    try {
+      if (String(request.chat?.username || "").toLowerCase() !== OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase()) return;
+      if (!inviteLink || !joinedTelegramId) return;
+      const invites = openTestInvites();
+      const invite = invites.find(item => item.inviteLink === inviteLink && item.joinRequest === true && !item.usedAt);
+      if (!invite) return;
+      await bot.approveChatJoinRequest(chatId, Number(joinedTelegramId));
+      invite.usedAt = new Date().toISOString();
+      invite.joinedTelegramId = joinedTelegramId;
+      invite.selfJoin = String(invite.inviterTelegramId) === joinedTelegramId;
+      saveOpenTestInvites(invites);
+      if (invite.selfJoin) return;
+      const users = openTestParticipants();
+      const inviter = users.find(item => String(item.telegramId) === String(invite.inviterTelegramId));
+      if (inviter && !inviter.referralVerified) {
+        inviter.referralVerified = true;
+        inviter.referralVerifiedAt = invite.usedAt;
+        saveOpenTestParticipants(users);
+        console.log("Open-test referral verified via approved join request.");
+      }
+    } catch (error) {
+      console.error("Open-test join-request handling error:", error.message);
+    }
+  });
+
   bot.on("polling_error", error => {
     telegramDiagnostics.pollingError = error.message;
     telegramDiagnostics.pollingStarted = false;
@@ -2793,7 +2836,7 @@ if (BOT_TOKEN) {
 
       await bot.startPolling({
         params: {
-          allowed_updates: ["message", "chat_member"]
+          allowed_updates: ["message", "chat_member", "chat_join_request"]
         }
       });
       telegramDiagnostics.pollingStarted = true;
