@@ -93,7 +93,7 @@
       const answer = answers[q.id] ?? "";
       const control = q.type === "test"
         ? '<div class="open-test-options">' + (q.options || []).map((option, optionIndex) =>
-            '<label class="open-test-option"><input type="radio" name="open-answer-' + escapeHtml(q.id) + '" value="' + optionIndex + '" ' + (String(answer) === String(optionIndex) ? "checked" : "") + '> ' + escapeHtml(option) + '</label>'
+            '<label class="open-test-option"><input type="radio" name="open-answer-' + escapeHtml(q.id) + '" value="' + optionIndex + '" ' + (String(answer) === String(optionIndex) ? "checked" : "") + '> <span class="open-test-option-letter">' + String.fromCharCode(65 + optionIndex) + '</span> <span class="open-test-option-text">' + escapeHtml(option) + '</span></label>'
           ).join("") + '</div>'
         : '<textarea class="open-test-text-answer" data-open-answer="' + escapeHtml(q.id) + '" rows="3" placeholder="Твой ответ">' + escapeHtml(answer) + '</textarea>';
       return '<article class="review-question"><span class="eyebrow">ВОПРОС ' + (index + 1) + ' / ' + currentQuestions.length + '</span><h3>' + escapeHtml(q.text) + '</h3>' + control + '</article>';
@@ -140,7 +140,16 @@
         '<p class="form-message">' + escapeHtml(r.scoringNote) + '</p>' +
         '<p>Анализ доступен до: ' + escapeHtml(fmt(data.analysisExpiresAt)) + '</p>' +
         '<h3>Разбор ответов</h3>' +
-        data.analysis.map((q, i) => '<article class="review-question"><span class="eyebrow">ВОПРОС ' + (i+1) + '</span><h3>' + escapeHtml(q.text) + '</h3><p><strong>Твой ответ:</strong> ' + escapeHtml(q.type === "test" ? (q.options?.[Number(q.answer)] ?? "Нет ответа") : (q.answer || "Нет ответа")) + '</p><p><strong>Правильный ответ:</strong> ' + escapeHtml(q.type === "test" ? (q.options?.[q.correctIndex] ?? "—") : (q.expectedAnswer || (q.expectedAnswers || []).join(" / "))) + '</p><p>' + (q.correct ? "Верно" : "Неверно") + '</p></article>').join("");
+        data.analysis.map((q, i) => {
+          const userOptionIndex = q.type === "test" && q.answer !== null && q.answer !== undefined && q.answer !== "" ? Number(q.answer) : -1;
+          const userAnswer = q.type === "test"
+            ? (q.options?.[userOptionIndex] !== undefined ? String.fromCharCode(65 + userOptionIndex) + " — " + q.options[userOptionIndex] : "Нет ответа")
+            : (q.answer || "Нет ответа");
+          const correctAnswer = q.type === "test"
+            ? (q.options?.[q.correctIndex] !== undefined ? String.fromCharCode(65 + q.correctIndex) + " — " + q.options[q.correctIndex] : "—")
+            : (q.expectedAnswer || (q.expectedAnswers || []).join(" / "));
+          return '<article class="review-question"><span class="eyebrow">ВОПРОС ' + (i+1) + '</span><h3>' + escapeHtml(q.text) + '</h3><p><strong>Твой ответ:</strong> ' + escapeHtml(userAnswer) + '</p><p><strong>Правильный ответ:</strong> ' + escapeHtml(correctAnswer) + '</p><p>' + (q.correct ? "Верно" : "Неверно") + '</p></article>';
+        }).join("");
       $("open-test-variants").classList.add("hidden");
       $("open-test-taking").classList.add("hidden");
       $("open-test-result").classList.remove("hidden");
