@@ -1018,6 +1018,9 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
     if (!q.text || typeof q.text !== "string") {
       return res.status(400).json({ error: "У вопроса №" + (index + 1) + " отсутствует текст." });
     }
+    if (q.type === "test" && q.difficultyCalibrated === true && !Number.isFinite(Number(q.difficulty))) {
+      return res.status(400).json({ error: "Укажите числовой difficulty для откалиброванного вопроса №" + (index + 1) + "." });
+    }
     if (q.type === "test" && (
       !Array.isArray(q.options) || q.options.length < 2 ||
       !Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex >= q.options.length
