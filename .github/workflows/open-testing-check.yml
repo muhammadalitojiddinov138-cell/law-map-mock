@@ -14,20 +14,43 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Install dependencies
         run: npm install --ignore-scripts
 
       - name: Verify bundled Cyrillic font
-        run: node -e "const fs=require('fs'); const p=require.resolve('dejavu-fonts-ttf/package.json'); const f=require('path').join(require('path').dirname(p),'ttf','DejaVuSans.ttf'); if(!fs.existsSync(f)) throw new Error('DejaVuSans.ttf missing'); console.log('Cyrillic font OK:',f);"
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const path = require("path");
+          const packageJson = require.resolve("dejavu-fonts-ttf/package.json");
+          const fontPath = path.join(path.dirname(packageJson), "ttf", "DejaVuSans.ttf");
+          if (!fs.existsSync(fontPath)) {
+            throw new Error("DejaVuSans.ttf is missing");
+          }
+          console.log("Cyrillic font OK:", fontPath);
+          NODE
 
       - name: Check JavaScript syntax
         run: |
           node --check server.js
           node --check public/open-tests.js
           node --check public/open-tests-admin.js
+
       - name: Validate open test seed JSON
-        run: node -e "const fs=require('fs'); const v=JSON.parse(fs.readFileSync('data/open-test-variant-1.seed.json','utf8')); if (!Array.isArray(v.questions) || v.questions.length !== 45) process.exit(1); if (v.questions.filter(q=>q.type==='test').length !== 35 || v.questions.filter(q=>q.type==='open').length !== 10) process.exit(1); console.log('Seed OK: 45 questions (35 test + 10 open)');"
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const variant = JSON.parse(fs.readFileSync("data/open-test-variant-1.seed.json", "utf8"));
+          const testCount = variant.questions.filter((question) => question.type === "test").length;
+          const openCount = variant.questions.filter((question) => question.type === "open").length;
+          if (!Array.isArray(variant.questions) || variant.questions.length !== 45 || testCount !== 35 || openCount !== 10) {
+            throw new Error("Expected exactly 45 questions: 35 test and 10 open");
+          }
+          console.log("Seed OK: 45 questions (35 test + 10 open)");
+          NODE
