@@ -1250,26 +1250,42 @@ app.post("/api/open-tests/:variantId/start", requireParticipant, (req, res) => {
     answers: attempt.answers || {}
   });
 });
+function validateOpenTestAnswers(variant, incoming) {
+  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+    return { error: "Некорректные ответы." };
+  }
+  const allowed = new Map((variant.questions || []).map(q => [q.id, q]));
+  const answers = {};
+  for (const [id, value] of Object.entries(incoming)) {
+    const question = allowed.get(id);
+    if (!question) return { error: "Обнаружен неизвестный вопрос: " + id };
+    const answer = String(value ?? "");
+    if (answer.length > 20000) return { error: "Ответ слишком длинный." };
+    if (question.type === "test" && answer !== "") {
+      const selected = Number(answer);
+      if (!Number.isInteger(selected) || selected < 0 || selected >= (question.options || []).length) {
+        return { error: "Некорректный вариант ответа: " + question.id };
+      }
+      answers[id] = String(selected);
+    } else if (question.type === "open") {
+      answers[id] = answer;
+    } else if (question.type === "test") {
+      answers[id] = "";
+    } else {
+      return { error: "Неизвестный тип вопроса: " + question.id };
+    }
+  }
+  return { answers };
+}
 app.put("/api/open-tests/:variantId/answers", requireParticipant, (req, res) => {
   const variant = openTestVariants().find(v => v.id === req.params.variantId);
   if (!variant) return res.status(404).json({ error: "Вариант недоступен." });
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
   const attempt = getOpenAttempt(user, variant.id);
   if (!attempt || attempt.status !== "in_progress") return res.status(409).json({ error: "Активная попытка не найдена." });
-  const incoming = req.body?.answers;
-  if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return res.status(400).json({ error: "Некорректные ответы." });
-  const allowed = new Map(variant.questions.map(q => [q.id, q]));
-  for (const [id, value] of Object.entries(incoming)) {
-    const q = allowed.get(id);
-    if (!q) continue;
-    const answer = String(value ?? "");
-    if (answer.length > 20000) return res.status(400).json({ error: "Ответ слишком длинный." });
-    if (q.type === "test" && answer !== "" &&
-      (!Number.isInteger(Number(answer)) || Number(answer) < 0 || Number(answer) >= q.options.length)) {
-      return res.status(400).json({ error: "Некорректный вариант ответа: " + q.id });
-    }
-    attempt.answers[q.id] = answer;
-  }
+  const checked = validateOpenTestAnswers(variant, req.body?.answers);
+  if (checked.error) return res.status(400).json({ error: checked.error });
+  attempt.answers = { ...(attempt.answers || {}), ...checked.answers };
   user.attempts[variant.id] = attempt;
   saveOpenTestUser(user);
   res.json({ success: true, saved: Object.keys(attempt.answers).length });
@@ -1280,11 +1296,14 @@ app.post("/api/open-tests/:variantId/finish", requireParticipant, async (req, re
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
   const attempt = getOpenAttempt(user, variant.id);
   if (!attempt || attempt.status !== "in_progress") return res.status(409).json({ error: "Активная попытка не найдена." });
-  if (req.body?.answers && typeof req.body.answers === "object" && !Array.isArray(req.body.answers)) {
-    for (const [id, value] of Object.entries(req.body.answers)) {
-      if (variant.questions.some(q => q.id === id)) attempt.answers[id] = String(value ?? "").slice(0, 20000);
-    }
+  if (req.body?.answers !== undefined) {
+    const checked = validateOpenTestAnswers(variant, req.body.answers);
+    if (checked.error) return res.status(400).json({ error: checked.error });
+    attempt.answers = { ...(attempt.answers || {}), ...checked.answers };
   }
+  const storedAnswers = validateOpenTestAnswers(variant, attempt.answers || {});
+  if (storedAnswers.error) return res.status(409).json({ error: "Сохранённые ответы требуют проверки: " + storedAnswers.error });
+  attempt.answers = storedAnswers.answers;
   const completedAt = new Date();
   attempt.status = "completed";
   attempt.completedAt = completedAt.toISOString();
