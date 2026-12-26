@@ -1192,7 +1192,11 @@ async function generateOpenTestCertificate(user, variant, attempt) {
     doc.pipe(stream);
     const width = doc.page.width;
     const font = findCertificateFont();
-    if (font) doc.font(font);
+    if (!font) {
+      doc.end();
+      return reject(new Error("Не найден шрифт DejaVu Sans для корректного отображения кириллицы в сертификате."));
+    }
+    doc.font(font);
     doc.rect(22, 22, width - 44, doc.page.height - 44).lineWidth(3).stroke("#C49B51");
     doc.rect(31, 31, width - 62, doc.page.height - 62).lineWidth(0.8).stroke("#C49B51");
     doc.fillColor("#101B33").fontSize(28).text("LAW MAP MOCK", 0, 70, { align: "center" });
