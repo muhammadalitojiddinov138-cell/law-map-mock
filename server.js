@@ -941,7 +941,9 @@ app.get("/api/open-tests/status", requireParticipant, (req, res) => {
         completedAt,
         analysisExpiresAt: expiresAt,
         analysisOpen,
-        certificateSerial: attempt?.certificateSerial || null
+        certificateSerial: attempt?.certificateSerial || null,
+        resultAvailable: analysisOpen,
+        certificateUrl: attempt?.certificateSerial ? ("/api/open-tests/certificate/" + attempt.certificateSerial) : null
       };
     })
   });
@@ -1039,8 +1041,10 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
       options: q.type === "test" ? q.options.map(String) : undefined,
       correctIndex: q.type === "test" ? Number(q.correctIndex) : undefined,
       expectedAnswer: q.type === "open" ? String(q.expectedAnswer).trim() : undefined,
+      expectedAnswers: q.type === "open" && Array.isArray(q.expectedAnswers) ? q.expectedAnswers.map(String) : undefined,
       maxPoints: q.type === "open" ? Number(q.maxPoints || 1) : undefined,
-      difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0
+      difficulty: q.type === "test" && Number.isFinite(Number(q.difficulty)) ? Number(q.difficulty) : 0,
+      difficultyCalibrated: q.type === "test" && q.difficulty !== undefined && q.difficulty !== null && q.difficulty !== ""
     })),
     updatedAt: new Date().toISOString()
   };
