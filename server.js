@@ -993,29 +993,25 @@ app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
       saveOpenTestParticipants(users);
     }
     if (user.referralVerified) return res.json({ verified: true });
-    const invitesBefore = openTestInvites();
-    const existing = invitesBefore.find(i => String(i.inviterTelegramId) === userId && !i.usedAt && i.joinRequest === true);
-    if (existing) return res.json({ inviteLink: existing.inviteLink, verified: false });
-
-    // Retire older one-click links: join-request links provide a reliable Telegram update.
-    invitesBefore.forEach(i => {
-      if (String(i.inviterTelegramId) === userId && !i.usedAt) i.usedAt = new Date().toISOString();
-    });
-    saveOpenTestInvites(invitesBefore);
-    const link = await bot.createChatInviteLink(OPEN_TEST_CHANNEL, {
-      creates_join_request: true,
-      name: ("LMM-" + userId).slice(0, 32)
-    });
     const invites = openTestInvites();
-    invites.push({
-      inviteLink: link.invite_link,
-      inviterTelegramId: userId,
-      createdAt: new Date().toISOString(),
-      joinRequest: true,
-      usedAt: null
-    });
-    saveOpenTestInvites(invites);
-    res.json({ inviteLink: link.invite_link, verified: false });
+    const existing = invites.find(i => String(i.inviterTelegramId) === userId && !i.usedAt && i.method === "bot_deep_link");
+    const me = await bot.getMe();
+    if (!me.username) throw new Error("У бота не задан username.");
+    const inviteLink = existing?.inviteLink || `https://t.me/${me.username}?start=ref_${userId}`;
+    if (!existing) {
+      invites.forEach(i => {
+        if (String(i.inviterTelegramId) === userId && !i.usedAt) i.usedAt = new Date().toISOString();
+      });
+      invites.push({
+        inviteLink,
+        inviterTelegramId: userId,
+        createdAt: new Date().toISOString(),
+        method: "bot_deep_link",
+        usedAt: null
+      });
+      saveOpenTestInvites(invites);
+    }
+    res.json({ inviteLink, verified: false });
   } catch (error) {
     console.error("Open-test invite error:", error.message);
     res.status(500).json({
@@ -2678,29 +2674,88 @@ if (BOT_TOKEN) {
   // A configured webhook prevents Telegram long polling from receiving updates.
   bot = new TelegramBot(BOT_TOKEN, { polling: false });
 
-  bot.onText(/\/start/, msg => {
-    const keyboard = WEBAPP_URL
-      ? {
-          inline_keyboard: [[
-            {
-              text: "Открыть LAW MAP MOCK",
-              web_app: { url: WEBAPP_URL }
-            }
-          ]]
+  bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
+    const payload = String(match?.[1] || "").trim();
+    const referralMatch = payload.match(/^ref_(\d+)$/);
+    if (referralMatch) {
+      const inviterId = referralMatch[1];
+      const invite = openTestInvites().find(item =>
+        String(item.inviterTelegramId) === inviterId &&
+        item.method === "bot_deep_link" &&
+        !item.usedAt
+      );
+      if (!invite || String(msg.from.id) === inviterId) {
+        await bot.sendMessage(msg.chat.id, "Эта ссылка приглашения недействительна или уже использована.");
+        return;
+      }
+      await bot.sendMessage(
+        msg.chat.id,
+        "Чтобы подтвердить приглашение, вступи в канал @law_basicss, затем нажми кнопку проверки. После подтверждения доступ к тестам откроется пригласившему.",
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: "Вступить в канал", url: "https://t.me/" + OPEN_TEST_CHANNEL.replace(/^@/, "") }],
+              [{ text: "Я вступил(а), проверить", callback_data: "refcheck:" + inviterId }]
+            ]
+          }
         }
-      : { inline_keyboard: [] };
+      );
+      return;
+    }
 
-    bot.sendMessage(
+    const keyboard = WEBAPP_URL ? {
+      inline_keyboard: [[{ text: "Открыть LAW MAP MOCK", web_app: { url: WEBAPP_URL } }]]
+    } : { inline_keyboard: [] };
+    await bot.sendMessage(
       msg.chat.id,
-      "Добро пожаловать в LAW MAP MOCK!\n\n" +
-      "Платформа для подготовки к экзамену по юриспруденции.\n\n" +
-      (
-        WEBAPP_URL
-          ? "Нажмите кнопку ниже, чтобы открыть платформу."
-          : "Платформа готовится к запуску."
-      ),
+      "Добро пожаловать в LAW MAP MOCK!\n\nПлатформа для подготовки к экзамену по юриспруденции.\n\n" +
+      (WEBAPP_URL ? "Нажмите кнопку ниже, чтобы открыть платформу." : "Платформа готовится к запуску."),
       { reply_markup: keyboard }
     );
+  });
+
+  bot.on("callback_query", async query => {
+    const data = String(query.data || "");
+    const match = data.match(/^refcheck:(\d+)$/);
+    if (!match) return;
+    const inviterId = match[1];
+    const joinedUserId = String(query.from.id);
+    try {
+      if (joinedUserId === inviterId) {
+        await bot.answerCallbackQuery(query.id, { text: "Нельзя подтвердить собственное приглашение.", show_alert: true });
+        return;
+      }
+      const invites = openTestInvites();
+      const invite = invites.find(item =>
+        String(item.inviterTelegramId) === inviterId &&
+        item.method === "bot_deep_link" &&
+        !item.usedAt
+      );
+      if (!invite) {
+        await bot.answerCallbackQuery(query.id, { text: "Приглашение уже использовано или недействительно.", show_alert: true });
+        return;
+      }
+      const member = await bot.getChatMember(OPEN_TEST_CHANNEL, Number(joinedUserId));
+      if (!isTelegramMember(member)) {
+        await bot.answerCallbackQuery(query.id, { text: "Сначала вступи в канал @law_basicss.", show_alert: true });
+        return;
+      }
+      invite.usedAt = new Date().toISOString();
+      invite.joinedTelegramId = joinedUserId;
+      saveOpenTestInvites(invites);
+      const users = openTestParticipants();
+      const inviter = users.find(item => String(item.telegramId) === inviterId);
+      if (inviter && !inviter.referralVerified) {
+        inviter.referralVerified = true;
+        inviter.referralVerifiedAt = invite.usedAt;
+        saveOpenTestParticipants(users);
+      }
+      await bot.answerCallbackQuery(query.id, { text: "Подписка подтверждена! Приглашение засчитано." });
+      await bot.sendMessage(query.message.chat.id, "Готово! Приглашение подтверждено. Спасибо!");
+    } catch (error) {
+      console.error("Referral deep-link verification error:", error.message);
+      await bot.answerCallbackQuery(query.id, { text: "Не удалось проверить подписку. Попробуй ещё раз.", show_alert: true });
+    }
   });
 
   bot.on("chat_member", update => {
@@ -2847,7 +2902,7 @@ if (BOT_TOKEN) {
 
       await bot.startPolling({
         params: {
-          allowed_updates: ["message", "chat_member", "chat_join_request"]
+          allowed_updates: ["message", "chat_member", "chat_join_request", "callback_query"]
         }
       });
       telegramDiagnostics.pollingStarted = true;
