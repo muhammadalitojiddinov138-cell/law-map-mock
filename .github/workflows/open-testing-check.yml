@@ -1,0 +1,27 @@
+name: Open Testing code checks
+
+on:
+  push:
+    branches:
+      - feature/open-testing
+  pull_request:
+    branches:
+      - feature/open-testing
+
+jobs:
+  syntax-and-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check server.js
+          node --check public/open-tests.js
+          node --check public/open-tests-admin.js
+      - name: Validate open test seed JSON
+        run: node -e "const fs=require('fs'); const v=JSON.parse(fs.readFileSync('data/open-test-variant-1.seed.json','utf8')); if (!Array.isArray(v.questions) || v.questions.length !== 45) process.exit(1); if (v.questions.filter(q=>q.type==='test').length !== 35 || v.questions.filter(q=>q.type==='open').length !== 10) process.exit(1); console.log('Seed OK: 45 questions (35 test + 10 open)');"
