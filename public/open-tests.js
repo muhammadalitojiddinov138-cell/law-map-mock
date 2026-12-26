@@ -132,6 +132,11 @@
     try {
       const data = await api("/api/open-tests/" + encodeURIComponent(id) + "/result");
       const r = data.result;
+      const resultCertificate = $("open-test-result-certificate");
+      if (resultCertificate) {
+        resultCertificate.dataset.serial = data.certificateSerial || "";
+        resultCertificate.classList.toggle("hidden", !data.certificateSerial);
+      }
       $("open-test-result-content").innerHTML =
         '<p><strong>Завершён:</strong> ' + escapeHtml(fmt(data.completedAt)) + '</p>' +
         '<p><strong>Rasch θ:</strong> ' + escapeHtml(r.theta) + '</p>' +
@@ -258,7 +263,7 @@
       const data = await api("/api/open-tests/" + encodeURIComponent(currentVariantId) + "/finish", {
         method:"POST", body:JSON.stringify({ answers })
       });
-      alert("Вариант завершён. Rasch θ: " + data.result.theta + ". Результат доступен 72 часа.");
+      alert("Вариант завершён. Сертификат уже готов и доступен для скачивания. Результат и анализ доступны 72 часа.");
       $("open-test-taking").classList.add("hidden");
       await refresh();
       showResult(currentVariantId);
@@ -271,6 +276,10 @@
     $("open-test-taking").classList.add("hidden");
     $("open-test-variants").classList.remove("hidden");
     await refresh();
+  });
+  $("open-test-result-certificate")?.addEventListener("click", event => {
+    const serial = event.currentTarget.dataset.serial;
+    if (serial) downloadCertificate(serial);
   });
   $("open-test-result-close")?.addEventListener("click", () => {
     $("open-test-result").classList.add("hidden");
