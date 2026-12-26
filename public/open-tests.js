@@ -3,7 +3,7 @@
   let currentVariantId = null;
   let currentQuestions = [];
   let answers = {};
-  let saving = false;
+  let saveTimer = null;
 
   const tg = window.Telegram?.WebApp;
   const api = async (url, options = {}) => {
@@ -81,8 +81,7 @@
   }
 
   async function saveAnswers() {
-    if (!currentVariantId || saving) return;
-    saving = true;
+    if (!currentVariantId) return;
     $("open-test-save-state").textContent = "Сохраняем ответы...";
     try {
       await api("/api/open-tests/" + encodeURIComponent(currentVariantId) + "/answers", {
@@ -91,7 +90,7 @@
       $("open-test-save-state").textContent = "Ответы сохранены.";
     } catch (error) {
       $("open-test-save-state").textContent = error.message;
-    } finally { saving = false; }
+    }
   }
 
   async function startVariant(id) {
@@ -181,18 +180,21 @@
     if (radio) {
       const qid = radio.name.replace("open-answer-", "");
       answers[qid] = radio.value;
-      saveAnswers();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveAnswers, 650);
     }
   });
   $("open-test-questions")?.addEventListener("input", event => {
     const field = event.target.closest("[data-open-answer]");
     if (field) {
       answers[field.dataset.openAnswer] = field.value;
-      saveAnswers();
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveAnswers, 650);
     }
   });
   $("open-test-finish")?.addEventListener("click", async () => {
     if (!confirm("Завершить вариант? После этого изменить ответы будет нельзя.")) return;
+    clearTimeout(saveTimer);
     const button = $("open-test-finish");
     button.disabled = true;
     try {
@@ -207,6 +209,7 @@
     finally { button.disabled = false; }
   });
   $("open-test-cancel")?.addEventListener("click", async () => {
+    clearTimeout(saveTimer);
     await saveAnswers();
     $("open-test-taking").classList.add("hidden");
     $("open-test-variants").classList.remove("hidden");
