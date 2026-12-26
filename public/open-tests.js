@@ -92,11 +92,11 @@
     $("open-test-questions").innerHTML = currentQuestions.map((q, index) => {
       const answer = answers[q.id] ?? "";
       const control = q.type === "test"
-        ? '<div class="open-test-options">' + (q.options || []).map((option, optionIndex) =>
-            '<label class="open-test-option"><input type="radio" name="open-answer-' + escapeHtml(q.id) + '" value="' + optionIndex + '" ' + (String(answer) === String(optionIndex) ? "checked" : "") + '> <span class="open-test-option-letter">' + String.fromCharCode(65 + optionIndex) + '</span> <span class="open-test-option-text">' + escapeHtml(option) + '</span></label>'
+        ? '<div class="open-test-options" role="radiogroup" aria-label="Варианты ответа">' + (q.options || []).map((option, optionIndex) =>
+            '<label class="open-test-option' + (String(answer) === String(optionIndex) ? ' selected' : '') + '"><input type="radio" name="open-answer-' + escapeHtml(q.id) + '" value="' + optionIndex + '" ' + (String(answer) === String(optionIndex) ? "checked" : "") + '> <span class="open-test-option-letter">' + String.fromCharCode(65 + optionIndex) + '</span> <span class="open-test-option-text">' + escapeHtml(option) + '</span></label>'
           ).join("") + '</div>'
-        : '<textarea class="open-test-text-answer" data-open-answer="' + escapeHtml(q.id) + '" rows="3" placeholder="Твой ответ">' + escapeHtml(answer) + '</textarea>';
-      return '<article class="review-question"><span class="eyebrow">ВОПРОС ' + (index + 1) + ' / ' + currentQuestions.length + '</span><h3>' + escapeHtml(q.text) + '</h3>' + control + '</article>';
+        : '<div class="open-test-open-answer"><label for="open-answer-field-' + escapeHtml(q.id) + '">Твой ответ</label><textarea id="open-answer-field-' + escapeHtml(q.id) + '" class="open-test-text-answer" data-open-answer="' + escapeHtml(q.id) + '" rows="5" placeholder="Впиши полный ответ сюда...">' + escapeHtml(answer) + '</textarea><span class="open-test-answer-hint">Ответ сохраняется автоматически</span></div>';
+      return '<article class="review-question open-test-question"><div class="open-test-question-top"><span class="eyebrow">ВОПРОС ' + (index + 1) + ' / ' + currentQuestions.length + '</span><span class="open-test-type">' + (q.type === "test" ? "Выбери один ответ" : "Открытый вопрос") + '</span></div><h3>' + escapeHtml(q.text) + '</h3>' + control + '</article>';
     }).join("");
   }
 
@@ -172,8 +172,12 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url; link.download = serial + ".pdf";
-      document.body.appendChild(link); link.click(); link.remove();
-      URL.revokeObjectURL(url);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Do not revoke immediately: Telegram's embedded browser may start
+      // consuming the Blob URL after the click handler has returned.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (error) { alert(error.message); }
   }
 
