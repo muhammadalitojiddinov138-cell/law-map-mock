@@ -1182,7 +1182,7 @@ async function generateOpenTestCertificate(user, variant, attempt) {
   if (!validOpenCertificateSerial(serial)) throw new Error("Некорректный номер сертификата.");
   const file = path.join(OPEN_CERT_DIR, serial + ".pdf");
   const verifyUrl = WEBAPP_URL.replace(/\/$/, "") + "/api/open-tests/certificate/verify/" + serial;
-  const qr = await QRCode.toBuffer(verifyUrl, { type: "png" });
+  const qr = await QRCode.toDataURL(verifyUrl);
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", layout: "landscape", margins: { top: 50, bottom: 50, left: 60, right: 60 } });
     const stream = fs.createWriteStream(file);
