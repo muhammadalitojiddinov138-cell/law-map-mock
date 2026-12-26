@@ -1030,6 +1030,10 @@ app.post("/api/admin/open-tests/variants", requireAdmin, (req, res) => {
   const variants = openTestVariants();
   const id = String(req.body?.id || ("open-" + crypto.randomBytes(5).toString("hex")));
   const existingIndex = variants.findIndex(v => v.id === id);
+  const hasAttempts = openTestParticipants().some(user => Boolean(user.attempts?.[id]));
+  if (existingIndex >= 0 && hasAttempts) {
+    return res.status(409).json({ error: "По этому варианту уже начались попытки. Создай новый вариант с другим ID, чтобы не менять результаты участников." });
+  }
   const variant = {
     id,
     title,
@@ -1183,12 +1187,13 @@ function analysisIsOpen(attempt) {
   return Boolean(attempt?.completedAt && attempt?.analysisExpiresAt && Date.now() < new Date(attempt.analysisExpiresAt).getTime());
 }
 app.post("/api/open-tests/:variantId/start", requireParticipant, (req, res) => {
-  const variant = getEnabledOpenVariant(req.params.variantId);
-  if (!variant) return res.status(404).json({ error: "Вариант не найден или не опубликован." });
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
+  if (!variant) return res.status(404).json({ error: "Вариант не найден." });
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
   if (!user?.referralVerified) return res.status(403).json({ error: "Сначала подтверди приглашение одного человека в канал." });
   user.attempts = user.attempts || {};
   let attempt = user.attempts[variant.id];
+  if (!variant.enabled && !attempt) return res.status(404).json({ error: "Этот вариант сейчас не опубликован." });
   if (attempt?.status === "completed") return res.status(409).json({ error: "Этот вариант уже завершён.", completed: true });
   if (!attempt) {
     attempt = { status: "in_progress", startedAt: new Date().toISOString(), answers: {} };
@@ -1202,7 +1207,7 @@ app.post("/api/open-tests/:variantId/start", requireParticipant, (req, res) => {
   });
 });
 app.put("/api/open-tests/:variantId/answers", requireParticipant, (req, res) => {
-  const variant = getEnabledOpenVariant(req.params.variantId);
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
   if (!variant) return res.status(404).json({ error: "Вариант недоступен." });
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
   const attempt = getOpenAttempt(user, variant.id);
@@ -1226,7 +1231,7 @@ app.put("/api/open-tests/:variantId/answers", requireParticipant, (req, res) => 
   res.json({ success: true, saved: Object.keys(attempt.answers).length });
 });
 app.post("/api/open-tests/:variantId/finish", requireParticipant, async (req, res) => {
-  const variant = getEnabledOpenVariant(req.params.variantId);
+  const variant = openTestVariants().find(v => v.id === req.params.variantId);
   if (!variant) return res.status(404).json({ error: "Вариант недоступен." });
   const user = getOpenTestUserByTelegramId(req.telegramUser.id);
   const attempt = getOpenAttempt(user, variant.id);
