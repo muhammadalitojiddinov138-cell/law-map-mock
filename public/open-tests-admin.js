@@ -25,7 +25,7 @@ async function loadOpenTestVariants() {
       '<article class="data-item"><div><strong>' + escapeHtml(v.title) +
       '</strong><p>' + escapeHtml(v.id) + ' · ' + v.questionCount +
       ' вопросов (' + v.testCount + ' тестовых, ' + v.openCount +
-      ' открытых) · ' + (v.enabled ? "Опубликован" : "Черновик") +
+      ' открытых) · Калибровка: ' + (v.calibratedItems || 0) + '/35 · ' + (v.enabled ? "Опубликован" : "Черновик") +
       '</p></div><div class="item-actions"><button class="button secondary" data-toggle-open-variant="' + escapeHtml(v.id) + '" data-enabled="' + (!v.enabled) + '">' +
       (v.enabled ? "Снять с публикации" : "Опубликовать") + '</button></div></article>'
     ).join("") || "<p>Варианты пока не добавлены.</p>";
