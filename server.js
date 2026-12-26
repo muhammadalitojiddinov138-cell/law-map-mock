@@ -897,7 +897,8 @@ function openTestInvites() {
 }
 
 function saveOpenTestParticipants(list) {
-  updateJson(OPEN_TEST_FILES.participants, list);
+  // This file receives frequent autosaves; write atomically without creating a backup per keystroke.
+  writeJson(OPEN_TEST_FILES.participants, list);
 }
 
 function saveOpenTestInvites(list) {
