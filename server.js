@@ -24,6 +24,15 @@ const FILES = {
   participants: path.join(DATA_DIR, "participants.json")
 };
 
+const OPEN_TEST_FILES = {
+  variants: path.join(DATA_DIR, "open_test_variants.json"),
+  participants: path.join(DATA_DIR, "open_test_participants.json"),
+  invites: path.join(DATA_DIR, "open_test_invites.json")
+};
+
+const OPEN_TEST_CHANNEL = process.env.OPEN_TEST_CHANNEL_USERNAME || "@law_basicss";
+const OPEN_TEST_ANALYSIS_HOURS = 72;
+
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(CERT_DIR, { recursive: true });
 
@@ -78,6 +87,7 @@ function ensureFile(file, value = []) {
 }
 
 Object.values(FILES).forEach(file => ensureFile(file));
+Object.values(OPEN_TEST_FILES).forEach(file => ensureFile(file));
 
 function readJson(file, fallback = []) {
   try {
@@ -865,6 +875,142 @@ app.get("/api/health", (req, res) => {
     status: "ok",
     project: CONFIG.title
   });
+});
+
+// ==================================================
+// OPEN TESTING — isolated data and invitation access
+// ==================================================
+
+function openTestVariants() {
+  const data = readJson(OPEN_TEST_FILES.variants, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function openTestParticipants() {
+  const data = readJson(OPEN_TEST_FILES.participants, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function openTestInvites() {
+  const data = readJson(OPEN_TEST_FILES.invites, []);
+  return Array.isArray(data) ? data : [];
+}
+
+function saveOpenTestParticipants(list) {
+  updateJson(OPEN_TEST_FILES.participants, list);
+}
+
+function saveOpenTestInvites(list) {
+  updateJson(OPEN_TEST_FILES.invites, list);
+}
+
+function openTestUser(req) {
+  const id = String(req.telegramUser.id);
+  return openTestParticipants().find(p => String(p.telegramId) === id) || {
+    telegramId: id,
+    name: [req.telegramUser.first_name, req.telegramUser.last_name].filter(Boolean).join(" "),
+    createdAt: new Date().toISOString(),
+    referralVerified: false,
+    attempts: {}
+  };
+}
+
+function isTelegramMember(member) {
+  if (!member) return false;
+  if (member.status === "creator" || member.status === "administrator" || member.status === "member") return true;
+  return member.status === "restricted" && member.is_member === true;
+}
+
+app.get("/api/open-tests/status", requireParticipant, (req, res) => {
+  const user = openTestUser(req);
+  const variants = openTestVariants().filter(v => v.enabled);
+  const now = Date.now();
+  const attempts = user.attempts || {};
+  res.json({
+    referralVerified: Boolean(user.referralVerified),
+    variants: variants.map(v => {
+      const attempt = attempts[v.id] || null;
+      const completedAt = attempt?.completedAt || null;
+      const expiresAt = attempt?.analysisExpiresAt || null;
+      const analysisOpen = Boolean(completedAt && expiresAt && now < new Date(expiresAt).getTime());
+      return {
+        id: v.id,
+        title: v.title,
+        questionCount: (v.questions || []).length,
+        status: attempt?.status || "not_started",
+        completedAt,
+        analysisExpiresAt: expiresAt,
+        analysisOpen,
+        certificateSerial: attempt?.certificateSerial || null
+      };
+    })
+  });
+});
+
+app.post("/api/open-tests/invite", requireParticipant, async (req, res) => {
+  if (!bot) return res.status(503).json({ error: "Telegram-бот сейчас недоступен." });
+  try {
+    const userId = String(req.telegramUser.id);
+    let users = openTestParticipants();
+    let user = users.find(p => String(p.telegramId) === userId);
+    if (!user) {
+      user = {
+        telegramId: userId,
+        name: [req.telegramUser.first_name, req.telegramUser.last_name].filter(Boolean).join(" "),
+        createdAt: new Date().toISOString(),
+        referralVerified: false,
+        attempts: {}
+      };
+      users.push(user);
+      saveOpenTestParticipants(users);
+    }
+    if (user.referralVerified) return res.json({ verified: true });
+    const existing = openTestInvites().find(i => String(i.inviterTelegramId) === userId && !i.usedAt);
+    if (existing) return res.json({ inviteLink: existing.inviteLink, verified: false });
+
+    const link = await bot.createChatInviteLink(OPEN_TEST_CHANNEL, {
+      member_limit: 1,
+      name: ("LMM-" + userId).slice(0, 32)
+    });
+    const invites = openTestInvites();
+    invites.push({
+      inviteLink: link.invite_link,
+      inviterTelegramId: userId,
+      createdAt: new Date().toISOString(),
+      usedAt: null
+    });
+    saveOpenTestInvites(invites);
+    res.json({ inviteLink: link.invite_link, verified: false });
+  } catch (error) {
+    console.error("Open-test invite error:", error.message);
+    res.status(500).json({
+      error: "Не удалось создать ссылку. Проверьте права бота в канале @law_basicss."
+    });
+  }
+});
+
+app.get("/api/admin/open-tests/channel-check", requireAdmin, async (req, res) => {
+  if (!bot) return res.status(503).json({ ok: false, message: "BOT_TOKEN не настроен." });
+  try {
+    const chat = await bot.getChat(OPEN_TEST_CHANNEL);
+    const me = await bot.getMe();
+    const member = await bot.getChatMember(chat.id, me.id);
+    const ok = ["creator", "administrator"].includes(member.status) &&
+      (member.status === "creator" || member.can_invite_users === true);
+    res.json({
+      ok,
+      channel: chat.title || OPEN_TEST_CHANNEL,
+      botStatus: member.status,
+      canInviteUsers: member.status === "creator" || member.can_invite_users === true,
+      message: ok ? "Бот может создавать приглашения." : "Бот должен быть администратором с правом приглашать пользователей."
+    });
+  } catch (error) {
+    res.status(200).json({
+      ok: false,
+      message: "Не удалось проверить канал. Проверьте username канала и права бота.",
+      detail: error.message
+    });
+  }
 });
 
 app.get("/api/config", (req, res) => {
@@ -2113,7 +2259,11 @@ app.get("/admin", (req, res) => {
 
 if (BOT_TOKEN) {
   bot = new TelegramBot(BOT_TOKEN, {
-    polling: true
+    polling: {
+      params: {
+        allowed_updates: ["message", "chat_member"]
+      }
+    }
   });
 
   bot.onText(/\/start/, msg => {
@@ -2139,6 +2289,37 @@ if (BOT_TOKEN) {
       ),
       { reply_markup: keyboard }
     );
+  });
+
+  bot.on("chat_member", update => {
+    try {
+      if (String(update.chat?.username || "").toLowerCase() !== OPEN_TEST_CHANNEL.replace(/^@/, "").toLowerCase()) return;
+      const oldMember = update.old_chat_member;
+      const newMember = update.new_chat_member;
+      if (isTelegramMember(oldMember) || !isTelegramMember(newMember)) return;
+
+      const inviteLink = update.invite_link?.invite_link;
+      const joinedTelegramId = String(newMember.user?.id || "");
+      if (!inviteLink || !joinedTelegramId) return;
+
+      const invites = openTestInvites();
+      const invite = invites.find(item => item.inviteLink === inviteLink);
+      if (!invite || invite.usedAt || String(invite.inviterTelegramId) === joinedTelegramId) return;
+
+      invite.usedAt = new Date().toISOString();
+      invite.joinedTelegramId = joinedTelegramId;
+      saveOpenTestInvites(invites);
+
+      const users = openTestParticipants();
+      const inviter = users.find(item => String(item.telegramId) === String(invite.inviterTelegramId));
+      if (inviter && !inviter.referralVerified) {
+        inviter.referralVerified = true;
+        inviter.referralVerifiedAt = invite.usedAt;
+        saveOpenTestParticipants(users);
+      }
+    } catch (error) {
+      console.error("Open-test referral update error:", error.message);
+    }
   });
 
   bot.on("polling_error", error => {
