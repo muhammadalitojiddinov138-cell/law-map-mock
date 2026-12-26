@@ -41,7 +41,7 @@
     if (referralStatusTimer) clearInterval(referralStatusTimer);
     referralStatusTimer = setInterval(() => {
       if ($("open-tests-screen")?.classList.contains("active") &&
-          !$("open-test-taking")?.classList.contains("hidden") === false &&
+          $("open-test-taking")?.classList.contains("hidden") &&
           !referralRefreshInProgress) {
         refresh();
       }
