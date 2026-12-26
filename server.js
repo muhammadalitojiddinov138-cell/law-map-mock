@@ -1390,6 +1390,7 @@ app.get("/api/open-tests/:variantId/result", requireParticipant, (req, res) => {
   const variant = openTestVariants().find(v => v.id === req.params.variantId);
   res.json({
     result: attempt.result, completedAt: attempt.completedAt, analysisExpiresAt: attempt.analysisExpiresAt,
+    certificateSerial: attempt.certificateSerial || null,
     analysis: (variant?.questions || []).map(q => ({
       id: q.id, type: q.type, text: q.text, options: q.type === "test" ? q.options : undefined,
       correctIndex: q.type === "test" ? q.correctIndex : undefined,
