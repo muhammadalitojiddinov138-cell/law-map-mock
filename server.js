@@ -1125,8 +1125,16 @@ function normalizeOpenAnswer(value) {
 function isOpenAnswerCorrect(question, answer) {
   const submitted = normalizeOpenAnswer(answer);
   if (!submitted) return false;
-  const expected = Array.isArray(question.expectedAnswers) ? question.expectedAnswers : [question.expectedAnswer];
-  return expected.some(item => normalizeOpenAnswer(item) === submitted);
+  // Always include the primary expected answer as well as its accepted aliases.
+  // This prevents the main answer from being accidentally ignored when aliases exist.
+  const expected = [
+    question.expectedAnswer,
+    ...(Array.isArray(question.expectedAnswers) ? question.expectedAnswers : [])
+  ]
+    .filter(value => String(value ?? "").trim())
+    .map(normalizeOpenAnswer)
+    .filter(Boolean);
+  return expected.includes(submitted);
 }
 function estimateOpenTestRasch(testQuestions, answers) {
   const items = testQuestions.map(q => ({
