@@ -180,11 +180,35 @@
         $("open-test-invite-link").href = data.inviteLink;
         $("open-test-invite-link").textContent = data.inviteLink;
         $("open-test-invite-link").classList.remove("hidden");
+        $("open-test-copy-invite").classList.remove("hidden");
         $("open-test-invite-message").textContent = "Отправь ссылку одному человеку. После его вступления доступ откроется автоматически.";
       } else if (data.verified) $("open-test-invite-message").textContent = "Приглашение уже подтверждено.";
       await refresh();
     } catch (error) { $("open-test-invite-message").textContent = error.message; }
     finally { button.disabled = false; }
+  });
+
+  $("open-test-copy-invite")?.addEventListener("click", async () => {
+    const link = $("open-test-invite-link")?.href;
+    if (!link) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = link;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Копирование недоступно. Нажми и удерживай ссылку, чтобы скопировать её.");
+      }
+      $("open-test-invite-message").textContent = "Персональная ссылка скопирована. Отправь её приглашённому человеку.";
+    } catch (error) {
+      $("open-test-invite-message").textContent = error.message || "Не удалось скопировать ссылку. Нажми и удерживай её.";
+    }
   });
 
   $("open-test-variants")?.addEventListener("click", event => {
