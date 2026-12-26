@@ -19,7 +19,7 @@ function extract(start, end) {
 function loadFunctions(source, names, extra = {}) {
   const context = { ...extra };
   vm.createContext(context);
-  vm.runInContext(source + "\\n" + names.map(name => `globalThis.${name} = ${name};`).join("\\n"), context);
+  vm.runInContext(source + "\n" + names.map(name => `globalThis.${name} = ${name};`).join("\n"), context);
   return context;
 }
 
