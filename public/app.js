@@ -810,6 +810,7 @@ async function loadPublishedResult() {
         `/api/certificate/download/${encodeURIComponent(serial)}`;
 
       $("certificate-download").href = certificateUrl;
+      $("certificate-download").dataset.certificateUrl = certificateUrl;
 
       $("certificate-card").classList.remove("hidden");
       $("certificate-status").classList.add("hidden");
@@ -870,6 +871,43 @@ function startResultPolling() {
     }
   }, 15000);
 }
+
+// Download the protected PDF with Telegram initData. A normal <a href>
+// cannot attach the required authentication header, so the server rejects it.
+$("certificate-download").addEventListener("click", async event => {
+  event.preventDefault();
+  const button = $("certificate-download");
+  const url = button.dataset.certificateUrl || button.getAttribute("href");
+  if (!url || url === "#") return;
+  const originalText = button.textContent;
+  button.textContent = "Подготавливаем сертификат...";
+  button.style.pointerEvents = "none";
+  try {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      headers: { "X-Telegram-Init-Data": getTelegramInitData() }
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || "Не удалось получить PDF-сертификат.");
+    }
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("Сервер вернул пустой файл сертификата.");
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = (button.dataset.certificateSerial || "LAW-MAP-MOCK-certificate") + ".pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    alert(error.message || "Не удалось скачать сертификат.");
+  } finally {
+    button.textContent = originalText;
+    button.style.pointerEvents = "";
+  }
+});
 
 // ================================================
 // HOME BUTTON
