@@ -1225,6 +1225,15 @@ function estimateOpenTestRasch(testQuestions, answers) {
   }
   return Number(theta.toFixed(3));
 }
+function nationalCertificateLevel(score) {
+  if (score > 70) return "A+";
+  if (score >= 65) return "A";
+  if (score >= 60) return "B+";
+  if (score >= 55) return "B";
+  if (score >= 50) return "C+";
+  if (score >= 46) return "C";
+  return "Порог не достигнут";
+}
 function openTestAttemptSummary(variant, attempt) {
   const questions = variant.questions || [];
   const tests = questions.filter(q => q.type === "test");
@@ -1232,16 +1241,21 @@ function openTestAttemptSummary(variant, attempt) {
   const testCorrect = tests.filter(q => String(attempt.answers?.[q.id]) === String(q.correctIndex)).length;
   const openCorrect = opens.filter(q => isOpenAnswerCorrect(q, attempt.answers?.[q.id])).length;
   const totalCorrect = testCorrect + openCorrect;
+  const total = questions.length;
+  const percent = Number((totalCorrect / Math.max(1, total) * 100).toFixed(2));
+  // Transparent linear mock conversion to the 0–75 score range; not official Rasch equating.
+  const score75 = Number((totalCorrect / Math.max(1, total) * 75).toFixed(2));
   const theta = estimateOpenTestRasch(tests, attempt.answers || {});
   const calibrated = tests.length > 0 && tests.every(q => q.difficultyCalibrated === true);
   return {
     theta, testCorrect, testTotal: tests.length, openCorrect, openTotal: opens.length,
-    totalCorrect, total: questions.length,
-    percent: Number((totalCorrect / Math.max(1, questions.length) * 100).toFixed(2)),
+    totalCorrect, total, percent, score75,
+    grade: nationalCertificateLevel(score75),
+    scoreMethod: "Линейный пробный пересчёт сырого результата в диапазон 0–75; не официальное Rasch-шкалирование",
     calibrated,
     scoringNote: calibrated
-      ? "Оценка θ рассчитана по калиброванным параметрам сложности заданий."
-      : "Предварительная оценка θ: параметры сложности заданий ещё не откалиброваны."
+      ? "Параметры заданий отмечены как калиброванные; соответствие шкале 0–75 всё равно требует отдельного эмпирического связывания."
+      : "θ — предварительная оценка по экспертным параметрам. Балл 0–75 рассчитан линейно по доле правильных ответов и не является официальным Rasch-баллом."
   };
 }
 function validOpenCertificateSerial(serial) {
@@ -1272,9 +1286,11 @@ async function generateOpenTestCertificate(user, variant, attempt) {
     doc.fillColor("#222222").fontSize(14).text("Настоящий сертификат выдан", 0, 190, { align: "center" });
     doc.fillColor("#101B33").fontSize(24).text(user.name || "Участник", 65, 220, { width: width - 130, align: "center" });
     doc.fillColor("#444444").fontSize(13).text("за прохождение теста: " + variant.title, 75, 265, { width: width - 150, align: "center" });
-    doc.fillColor("#101B33").fontSize(16).text("Оценка способности Rasch (θ): " + attempt.result.theta, 0, 305, { align: "center" });
-    doc.fontSize(13).text("Правильных ответов: " + attempt.result.totalCorrect + " из " + attempt.result.total + " (" + attempt.result.percent + "%)", 0, 333, { align: "center" });
-    doc.fontSize(9).fillColor("#777777").text(attempt.result.calibrated ? "Параметры заданий откалиброваны" : "Предварительная оценка: параметры заданий не откалиброваны", 0, 360, { align: "center" });
+    doc.fillColor("#101B33").fontSize(16).text("Пробный балл: " + attempt.result.score75 + " / 75", 0, 300, { align: "center" });
+    doc.fontSize(14).text("Ориентировочная категория: " + attempt.result.grade, 0, 328, { align: "center" });
+    doc.fontSize(11).text("Правильных ответов: " + attempt.result.totalCorrect + " из " + attempt.result.total + " (" + attempt.result.percent + "%)", 0, 354, { align: "center" });
+    doc.fontSize(10).text("Rasch θ (предварительно): " + attempt.result.theta, 0, 376, { align: "center" });
+    doc.fontSize(8).fillColor("#777777").text("Балл 0–75 рассчитан линейно и не является официальным Rasch-шкалированием", 0, 395, { align: "center" });
     doc.fillColor("#222222").fontSize(10).text("Номер сертификата: " + serial, 65, 420);
     doc.text("Дата: " + new Date(attempt.completedAt).toLocaleDateString("ru-RU", { timeZone: "Asia/Tashkent" }), 65, 438);
     doc.image(qr, width - 145, 400, { width: 75, height: 75 });
