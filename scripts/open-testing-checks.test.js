@@ -7,6 +7,7 @@ const test = require("node:test");
 
 const server = fs.readFileSync("server.js", "utf8");
 const variant = JSON.parse(fs.readFileSync("data/open-test-variant-1.seed.json", "utf8"));
+const variant2 = JSON.parse(fs.readFileSync("seeds/open-test-variant-2.seed.json", "utf8"));
 
 function extract(start, end) {
   const from = server.indexOf(start);
@@ -38,6 +39,20 @@ test("variant 1 contains exactly 35 MCQ and 10 open questions", () => {
   assert.equal(variant.questions.filter(q => q.type === "test").length, 35);
   assert.equal(variant.questions.filter(q => q.type === "open").length, 10);
   assert.equal(new Set(variant.questions.map(q => q.id)).size, 45);
+});
+
+test("variant 2 seed contains 35 MCQ and 10 open questions with separate IDs", () => {
+  assert.equal(variant2.id, "national-certificate-2");
+  assert.equal(variant2.enabled, false);
+  assert.equal(variant2.questions.length, 45);
+  assert.equal(variant2.questions.filter(q => q.type === "test").length, 35);
+  assert.equal(variant2.questions.filter(q => q.type === "open").length, 10);
+  assert.equal(new Set(variant2.questions.map(q => q.id)).size, 45);
+  assert.ok(variant2.questions.every(q => q.id.startsWith("national-certificate-2-")));
+  assert.ok(variant2.questions.slice(0, 35).every(q =>
+    Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length
+  ));
+  assert.ok(variant2.questions.slice(35).every(q => q.expectedAnswer && Array.isArray(q.expectedAnswers)));
 });
 
 test("Q11 original wording and provisional calibration disclosure are preserved", () => {
