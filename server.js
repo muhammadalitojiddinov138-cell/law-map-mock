@@ -947,7 +947,7 @@ function openTestVariants() {
     changed = true;
   }
 
-  // Migrate only reviewed difficulty metadata for matching questions in variant 1.
+  // Migrate only item difficulty metadata from the reviewed seed for matching questions in variant 1.
   // Preserve live question text, answer keys, publication state and participant attempts.
   const firstSeed = seeds.find(v => v.id === "national-certificate-1");
   const liveVariant = firstSeed && variants.find(v => v.id === firstSeed.id);
