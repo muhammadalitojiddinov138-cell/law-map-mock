@@ -919,50 +919,58 @@ app.get("/api/health", (req, res) => {
 
 function openTestVariants() {
   const data = readJson(OPEN_TEST_FILES.variants, []);
-  const seedPath = path.join(__dirname, "seeds", "open-test-variant-1.seed.json");
-  let seed = null;
-
-  if (fs.existsSync(seedPath)) {
+  const seedFiles = [
+    path.join(__dirname, "seeds", "open-test-variant-1.seed.json"),
+    path.join(__dirname, "seeds", "open-test-variant-2.seed.json")
+  ];
+  const seeds = [];
+  for (const seedPath of seedFiles) {
+    if (!fs.existsSync(seedPath)) continue;
     try {
-      seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+      const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
+      if (seed && typeof seed.id === "string" && Array.isArray(seed.questions)) seeds.push(seed);
     } catch (error) {
-      console.error("Не удалось прочитать seed открытого тестирования:", error.message);
+      console.error("Не удалось прочитать seed открытого тестирования:", seedPath, error.message);
     }
   }
 
-  if (Array.isArray(data) && data.length) {
-    // Migrate only item difficulty metadata from the reviewed seed.
-    // Preserve live question text, answer keys, publication state and participant attempts.
-    const liveVariant = seed && data.find(v => v.id === seed.id);
-    if (liveVariant && Array.isArray(liveVariant.questions) && Array.isArray(seed.questions)) {
-      let changed = false;
-      for (const liveQuestion of liveVariant.questions) {
-        if (liveQuestion.type !== "test") continue;
-        const seedQuestion = seed.questions.find(q => q.id === liveQuestion.id && q.type === "test");
-        if (!seedQuestion || !Number.isFinite(Number(seedQuestion.difficulty))) continue;
-        if (
-          Number(liveQuestion.difficulty) !== Number(seedQuestion.difficulty) ||
-          liveQuestion.difficultyMethod !== seedQuestion.difficultyMethod ||
-          liveQuestion.difficultyCalibrated !== false
-        ) {
-          liveQuestion.difficulty = Number(seedQuestion.difficulty);
-          liveQuestion.difficultyMethod = seedQuestion.difficultyMethod || "expert_precalibration_v2";
-          liveQuestion.difficultyCalibrated = false;
-          changed = true;
-        }
+  const variants = Array.isArray(data) ? data : [];
+  let changed = false;
+
+  // Add new seed variants without replacing live variants, attempts or publication settings.
+  for (const seed of seeds) {
+    if (variants.some(v => v.id === seed.id)) continue;
+    if (seed.questions.length !== 45 ||
+        seed.questions.filter(q => q.type === "test").length !== 35 ||
+        seed.questions.filter(q => q.type === "open").length !== 10) continue;
+    variants.push(seed);
+    changed = true;
+  }
+
+  // Migrate only reviewed difficulty metadata for matching questions in variant 1.
+  // Preserve live question text, answer keys, publication state and participant attempts.
+  const firstSeed = seeds.find(v => v.id === "national-certificate-1");
+  const liveVariant = firstSeed && variants.find(v => v.id === firstSeed.id);
+  if (liveVariant && Array.isArray(liveVariant.questions)) {
+    for (const liveQuestion of liveVariant.questions) {
+      if (liveQuestion.type !== "test") continue;
+      const seedQuestion = firstSeed.questions.find(q => q.id === liveQuestion.id && q.type === "test");
+      if (!seedQuestion || !Number.isFinite(Number(seedQuestion.difficulty))) continue;
+      if (
+        Number(liveQuestion.difficulty) !== Number(seedQuestion.difficulty) ||
+        liveQuestion.difficultyMethod !== seedQuestion.difficultyMethod ||
+        liveQuestion.difficultyCalibrated !== false
+      ) {
+        liveQuestion.difficulty = Number(seedQuestion.difficulty);
+        liveQuestion.difficultyMethod = seedQuestion.difficultyMethod || "expert_precalibration_v2";
+        liveQuestion.difficultyCalibrated = false;
+        changed = true;
       }
-      if (changed) updateJson(OPEN_TEST_FILES.variants, data);
     }
-    return data;
   }
 
-  // Seed only the separate open-testing store; never touch main exam files.
-  if (seed && seed.id === "national-certificate-1" && Array.isArray(seed.questions) &&
-      seed.questions.length === 45) {
-    updateJson(OPEN_TEST_FILES.variants, [seed]);
-    return [seed];
-  }
-  return Array.isArray(data) ? data : [];
+  if (changed) updateJson(OPEN_TEST_FILES.variants, variants);
+  return variants;
 }
 
 function openTestParticipants() {
