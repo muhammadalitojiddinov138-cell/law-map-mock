@@ -78,7 +78,7 @@ const telegramDiagnostics = {
 };
 
 const CONFIG = {
-  title: "LAW MAP MOCK",
+  title: "LAW MAP",
   totalQuestions: 45,
   testQuestions: 35,
   openQuestions: 10,
@@ -820,7 +820,7 @@ async function generateCertificate(participant) {
 
     doc.fillColor("#101B33")
       .fontSize(30)
-      .text("LAW MAP MOCK", 0, 75, {
+      .text("LAW MAP", 0, 75, {
         align: "center"
       });
 
@@ -852,7 +852,7 @@ async function generateCertificate(participant) {
     doc.fillColor("#444444")
       .fontSize(13)
       .text(
-        "for completing the LAW MAP MOCK examination.",
+        "for completing the LAW MAP examination.",
         65,
         285,
         {
@@ -1307,7 +1307,7 @@ async function generateOpenTestCertificate(user, variant, attempt) {
     doc.font(font);
     doc.rect(22, 22, width - 44, doc.page.height - 44).lineWidth(3).stroke("#C49B51");
     doc.rect(31, 31, width - 62, doc.page.height - 62).lineWidth(0.8).stroke("#C49B51");
-    doc.fillColor("#101B33").fontSize(28).text("LAW MAP MOCK", 0, 70, { align: "center" });
+    doc.fillColor("#101B33").fontSize(28).text("LAW MAP", 0, 70, { align: "center" });
     doc.fillColor("#C49B51").fontSize(32).text("СЕРТИФИКАТ", 0, 115, { align: "center" });
     doc.fillColor("#555555").fontSize(13).text("О ПРОХОЖДЕНИИ ТЕСТИРОВАНИЯ", 0, 153, { align: "center" });
     doc.fillColor("#222222").fontSize(14).text("Настоящий сертификат выдан", 0, 190, { align: "center" });
@@ -1489,7 +1489,7 @@ app.get("/api/open-tests/certificate/verify/:serial", (req, res) => {
   const variant = openTestVariants().find(v => v.id === variantId);
   const attempt = user.attempts[variantId];
   res.json({
-    valid: true, project: "LAW MAP MOCK — Открытое тестирование",
+    valid: true, project: "LAW MAP — Открытое тестирование",
     participant: user.name, variant: variant?.title || "Вариант",
     serial, score75: attempt.result?.score75 ?? null,
     grade: attempt.result?.grade || null,
@@ -2438,7 +2438,7 @@ app.post("/api/admin/results/publish", requireAdmin, async (req, res) => {
     if (bot) {
       for (const participant of publishedParticipants) {
         const message =
-          `Опубликованы результаты LAW MAP MOCK.\n\n` +
+          `Опубликованы результаты LAW MAP.\n\n` +
           `Участник: ${participant.name}\n` +
           `Итоговый балл: ${participant.finalScore} / 100\n` +
           `Категория: ${participant.grade}\n\n` +
@@ -2803,11 +2803,11 @@ if (BOT_TOKEN) {
     }
 
     const keyboard = WEBAPP_URL ? {
-      inline_keyboard: [[{ text: "Открыть LAW MAP MOCK", web_app: { url: WEBAPP_URL } }]]
+      inline_keyboard: [[{ text: "Открыть LAW MAP", web_app: { url: WEBAPP_URL } }]]
     } : { inline_keyboard: [] };
     await bot.sendMessage(
       msg.chat.id,
-      "Добро пожаловать в LAW MAP MOCK!\n\nПлатформа для подготовки к экзамену по юриспруденции.\n\n" +
+      "Добро пожаловать в LAW MAP!\n\nПлатформа для подготовки к экзамену по юриспруденции.\n\n" +
       (WEBAPP_URL ? "Нажмите кнопку ниже, чтобы открыть платформу." : "Платформа готовится к запуску."),
       { reply_markup: keyboard }
     );
@@ -3049,7 +3049,7 @@ app.use((req, res) => {
 
 app.listen(PORT, () => {
   console.log(
-    `LAW MAP MOCK server running on port ${PORT}`
+    `LAW MAP server running on port ${PORT}`
   );
 
   console.log("Exam schedule:", getSchedule());
