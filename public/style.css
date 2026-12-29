@@ -1361,3 +1361,228 @@ button {
   .open-test-option { grid-template-columns: 19px 30px minmax(0, 1fr); gap: 8px; padding: 9px; }
   .open-test-option-text { font-size: 12px; }
 }
+
+
+/* =========================================
+   LAW MAP 2.0 — BRAND EXPERIENCE LAYER
+   Preserves existing markup and application logic.
+========================================= */
+:root {
+  --navy: #111d35;
+  --navy-light: #1b2d4d;
+  --gold: #c8a15d;
+  --gold-light: #f7efdf;
+  --bg: #f3f5f8;
+  --text: #202b3d;
+  --muted: #758196;
+  --border: #e6eaf0;
+  --shadow: 0 16px 42px rgba(17,29,53,.075);
+}
+body {
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(200,161,93,.09), transparent 32rem),
+    linear-gradient(180deg,#f8f9fb 0%,#f1f3f7 100%);
+  color: var(--text);
+}
+.app-container {
+  width: min(100% - 36px, 920px);
+  margin: 0 auto;
+}
+.app-header {
+  position: relative;
+  min-height: 88px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(17,29,53,.08);
+}
+.app-header .brand { gap: 14px; }
+.app-header .brand-logo {
+  width: 54px; height: 54px; min-width: 54px;
+  padding: 3px; object-fit: contain;
+  border: 1px solid rgba(200,161,93,.35);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(17,29,53,.09);
+}
+.app-header .brand h1 {
+  margin: 0;
+  color: var(--navy);
+  font: 800 17px 'Manrope',sans-serif;
+  letter-spacing: 2.4px;
+}
+.app-header .brand p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .35px;
+}
+.screen { padding-top: 24px; padding-bottom: 48px; }
+.hero-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 16px;
+  padding: clamp(30px,6vw,58px);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 25px;
+  background:
+    radial-gradient(circle at 88% 18%,rgba(200,161,93,.23),transparent 16rem),
+    linear-gradient(130deg,#101b32 0%,#1b2d4d 68%,#263b5d 100%);
+  color: #fff;
+  box-shadow: 0 22px 55px rgba(17,29,53,.17);
+}
+.hero-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 270px; height: 270px;
+  right: -100px; top: -125px;
+  border: 1px solid rgba(220,190,133,.23);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(220,190,133,.035),0 0 0 50px rgba(220,190,133,.025);
+}
+.hero-card::after {
+  content: "LAW";
+  position: absolute;
+  z-index: -1;
+  right: 22px; bottom: -47px;
+  color: rgba(255,255,255,.045);
+  font: 800 clamp(90px,18vw,190px) 'Manrope',sans-serif;
+  letter-spacing: -10px;
+  pointer-events: none;
+}
+.hero-card .eyebrow { color: #e4c78f; }
+.hero-card h2 {
+  max-width: 620px;
+  margin: 18px 0 14px;
+  color: #fff;
+  font: 800 clamp(30px,5vw,45px)/1.13 'Manrope',sans-serif;
+  letter-spacing: -1.5px;
+}
+.hero-card > p {
+  max-width: 560px;
+  color: rgba(239,243,249,.78);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.exam-info-grid { gap: 11px; margin: 27px 0 22px; }
+.info-card {
+  min-height: 94px;
+  padding: 15px 17px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 14px;
+  background: rgba(255,255,255,.075);
+  backdrop-filter: blur(8px);
+}
+.info-card strong { color: #e5c78e; font: 800 29px 'Manrope',sans-serif; }
+.info-card span { color: rgba(255,255,255,.72); font-size: 11px; }
+.button {
+  min-height: 49px;
+  border-radius: 12px;
+  font-weight: 700;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.button:hover { transform: translateY(-2px); filter: brightness(1.025); }
+.button.primary {
+  background: linear-gradient(135deg,#d8b878,#bd9149);
+  color: #17243b;
+  box-shadow: 0 8px 20px rgba(200,161,93,.2);
+}
+.button.secondary {
+  border: 1px solid #e2e7ee;
+  background: #fff;
+  color: var(--navy);
+}
+.notice-card,.form-card,.waiting-card,.question-card,.result-summary,.certificate-card {
+  border: 1px solid rgba(21,37,64,.075);
+  border-radius: 18px;
+  background: rgba(255,255,255,.96);
+  box-shadow: var(--shadow);
+}
+.notice-card { padding: 23px; }
+.notice-card h3,.form-card h3 {
+  color: var(--navy);
+  font: 750 18px 'Manrope',sans-serif;
+}
+.section-heading { margin: 8px 0 22px; }
+.section-heading h2 {
+  color: var(--navy);
+  font: 800 clamp(27px,4vw,36px)/1.2 'Manrope',sans-serif;
+  letter-spacing: -.8px;
+}
+.section-heading p,.notice-card p { color: var(--muted); line-height: 1.7; }
+.form-card { padding: clamp(20px,4vw,32px); }
+input,textarea {
+  border: 1px solid #dfe5ed !important;
+  border-radius: 11px !important;
+  background: #fbfcfe !important;
+}
+input:focus,textarea:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(200,161,93,.13) !important;
+  outline: none;
+}
+.exam-topbar {
+  padding: 17px 20px;
+  border-radius: 17px;
+  background: linear-gradient(120deg,#111d35,#203657);
+  color: white;
+}
+.exam-topbar h2 { color: #fff; }
+.timer-card {
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 13px;
+  background: rgba(255,255,255,.09);
+}
+.timer-card span { color: rgba(255,255,255,.7); }
+.timer-card strong { color: #f0d39b; }
+.progress-section {
+  margin: 18px 0;
+  padding: 17px 19px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: #fff;
+}
+.progress-track { overflow: hidden; border-radius: 99px; background: #e9edf3; }
+.progress-fill { border-radius: 99px; background: linear-gradient(90deg,#bd9149,#e0c48e); }
+.question-card { padding: clamp(20px,4vw,30px); }
+.question-card h3 { color: var(--navy); font: 700 18px/1.65 'Manrope',sans-serif; }
+.answer-option,.answer-options label {
+  border-radius: 12px;
+}
+.question-grid button { border-radius: 10px; }
+.question-grid button.current { background: var(--gold); border-color: var(--gold); }
+.result-hero {
+  padding: 34px 20px 26px;
+  border-radius: 20px;
+  background: linear-gradient(130deg,#111d35,#263b5d);
+}
+.result-hero h2 { color: #fff; }
+.result-hero p { color: rgba(255,255,255,.72); }
+.result-stat { border: 1px solid #edf0f4; background: #f8f9fb; border-radius: 13px; }
+.grade-card { border: 1px solid #ead9b8; background: var(--gold-light); border-radius: 14px; }
+.app-footer {
+  margin-top: 18px;
+  padding: 15px 3px;
+  border-top-color: rgba(17,29,53,.09);
+}
+.app-footer p { color: var(--navy); }
+.app-footer span { color: var(--muted); }
+.open-test-question {
+  border-radius: 16px;
+  box-shadow: 0 9px 25px rgba(17,29,53,.045);
+}
+.open-test-option { border-radius: 12px; }
+.open-test-option.selected { border-color: var(--gold); background: #fbf6eb; }
+.open-test-option.selected .open-test-option-letter { background: var(--navy); }
+@media (max-width: 600px) {
+  .app-container { width: calc(100% - 24px); }
+  .app-header { min-height: 72px; }
+  .app-header .brand-logo { width: 45px; height: 45px; min-width: 45px; }
+  .hero-card { margin-top: 10px; padding: 29px 21px; border-radius: 20px; }
+  .hero-card h2 { font-size: 30px; }
+  .exam-info-grid { gap: 7px; }
+  .info-card { min-height: 78px; padding: 11px 8px; }
+  .info-card strong { font-size: 24px; }
+  .notice-card { padding: 19px; }
+  .result-hero { padding: 27px 17px 20px; }
+}
