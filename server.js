@@ -1464,7 +1464,11 @@ app.get("/api/open-tests/certificate/verify/:serial", (req, res) => {
   res.json({
     valid: true, project: "LAW MAP MOCK — Открытое тестирование",
     participant: user.name, variant: variant?.title || "Вариант",
-    serial, theta: attempt.result?.theta, completedAt: attempt.completedAt
+    serial, score75: attempt.result?.score75 ?? null,
+    grade: attempt.result?.grade || null,
+    totalCorrect: attempt.result?.totalCorrect ?? null,
+    total: attempt.result?.total ?? null,
+    theta: attempt.result?.theta, completedAt: attempt.completedAt
   });
 });
 app.get("/api/admin/open-tests/attempts", requireAdmin, (req, res) => {
