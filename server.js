@@ -919,21 +919,48 @@ app.get("/api/health", (req, res) => {
 
 function openTestVariants() {
   const data = readJson(OPEN_TEST_FILES.variants, []);
-  if (Array.isArray(data) && data.length) return data;
-
-  // Seed only the separate open-testing store; never touch main exam files.
   const seedPath = path.join(__dirname, "seeds", "open-test-variant-1.seed.json");
+  let seed = null;
+
   if (fs.existsSync(seedPath)) {
     try {
-      const seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
-      if (seed && seed.id === "national-certificate-1" && Array.isArray(seed.questions) &&
-          seed.questions.length === 45 && !data.some(v => v.id === seed.id)) {
-        updateJson(OPEN_TEST_FILES.variants, [seed]);
-        return [seed];
-      }
+      seed = JSON.parse(fs.readFileSync(seedPath, "utf8"));
     } catch (error) {
-      console.error("Не удалось загрузить seed открытого тестирования:", error.message);
+      console.error("Не удалось прочитать seed открытого тестирования:", error.message);
     }
+  }
+
+  if (Array.isArray(data) && data.length) {
+    // Migrate only item difficulty metadata from the reviewed seed.
+    // Preserve live question text, answer keys, publication state and participant attempts.
+    const liveVariant = seed && data.find(v => v.id === seed.id);
+    if (liveVariant && Array.isArray(liveVariant.questions) && Array.isArray(seed.questions)) {
+      let changed = false;
+      for (const liveQuestion of liveVariant.questions) {
+        if (liveQuestion.type !== "test") continue;
+        const seedQuestion = seed.questions.find(q => q.id === liveQuestion.id && q.type === "test");
+        if (!seedQuestion || !Number.isFinite(Number(seedQuestion.difficulty))) continue;
+        if (
+          Number(liveQuestion.difficulty) !== Number(seedQuestion.difficulty) ||
+          liveQuestion.difficultyMethod !== seedQuestion.difficultyMethod ||
+          liveQuestion.difficultyCalibrated !== false
+        ) {
+          liveQuestion.difficulty = Number(seedQuestion.difficulty);
+          liveQuestion.difficultyMethod = seedQuestion.difficultyMethod || "expert_precalibration_v2";
+          liveQuestion.difficultyCalibrated = false;
+          changed = true;
+        }
+      }
+      if (changed) updateJson(OPEN_TEST_FILES.variants, data);
+    }
+    return data;
+  }
+
+  // Seed only the separate open-testing store; never touch main exam files.
+  if (seed && seed.id === "national-certificate-1" && Array.isArray(seed.questions) &&
+      seed.questions.length === 45) {
+    updateJson(OPEN_TEST_FILES.variants, [seed]);
+    return [seed];
   }
   return Array.isArray(data) ? data : [];
 }
