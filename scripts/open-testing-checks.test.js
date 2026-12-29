@@ -119,7 +119,8 @@ test("attempts are isolated by variant ID and completed attempts cannot be resta
 test("national certificate thresholds are applied on the 0-75 mock scale", () => {
   const source = extract("function nationalCertificateLevel", "function validOpenCertificateSerial");
   const helpers = loadFunctions(source, ["nationalCertificateLevel", "openTestAttemptSummary"], {
-    isOpenAnswerCorrect: (_question, answer) => answer === "yes"
+    isOpenAnswerCorrect: (_question, answer) => answer === "yes",
+    estimateOpenTestRasch: () => 0
   });
   assert.equal(helpers.nationalCertificateLevel(70), "A");
   assert.equal(helpers.nationalCertificateLevel(70.01), "A+");
@@ -155,5 +156,6 @@ test("national certificate thresholds are applied on the 0-75 mock scale", () =>
 test("live variant migration updates only expert difficulty metadata", () => {
   assert.match(server, /Migrate only item difficulty metadata from the reviewed seed/);
   assert.match(server, /Preserve live question text, answer keys, publication state and participant attempts/);
-  assert.match(server, /liveQuestion\.correctIndex/);
+  const migration = extract("function openTestVariants()", "function openTestParticipants()");
+  assert.doesNotMatch(migration, /liveQuestion\.correctIndex\s*=/);
 });
