@@ -115,3 +115,45 @@ test("attempts are isolated by variant ID and completed attempts cannot be resta
   assert.match(server, /attempt\?\.status === "completed"/);
   assert.match(server, /if \(!variant\.enabled && !attempt\)/);
 });
+
+test("national certificate thresholds are applied on the 0-75 mock scale", () => {
+  const source = extract("function nationalCertificateLevel", "function validOpenCertificateSerial");
+  const helpers = loadFunctions(source, ["nationalCertificateLevel", "openTestAttemptSummary"], {
+    isOpenAnswerCorrect: (_question, answer) => answer === "yes"
+  });
+  assert.equal(helpers.nationalCertificateLevel(70), "A");
+  assert.equal(helpers.nationalCertificateLevel(70.01), "A+");
+  assert.equal(helpers.nationalCertificateLevel(65), "A");
+  assert.equal(helpers.nationalCertificateLevel(60), "B+");
+  assert.equal(helpers.nationalCertificateLevel(55), "B");
+  assert.equal(helpers.nationalCertificateLevel(50), "C+");
+  assert.equal(helpers.nationalCertificateLevel(46), "C");
+  assert.equal(helpers.nationalCertificateLevel(45.99), "Порог не достигнут");
+
+  const questions = [
+    ...Array.from({ length: 35 }, (_, i) => ({
+      id: "t" + i, type: "test", correctIndex: 0, difficulty: 0
+    })),
+    ...Array.from({ length: 10 }, (_, i) => ({
+      id: "o" + i, type: "open", expectedAnswer: "yes", maxPoints: 1
+    }))
+  ];
+  const answers = {};
+  questions.slice(0, 32).forEach(q => { answers[q.id] = "0"; });
+  questions.slice(35).forEach(q => { answers[q.id] = "yes"; });
+  const result = helpers.openTestAttemptSummary({ questions }, { answers });
+  assert.equal(result.totalCorrect, 42);
+  assert.equal(result.score75, 70);
+  assert.equal(result.grade, "A");
+  assert.match(result.scoreMethod, /не официальное Rasch-шкалирование/);
+  answers.t32 = "0";
+  const next = helpers.openTestAttemptSummary({ questions }, { answers });
+  assert.equal(next.totalCorrect, 43);
+  assert.equal(next.grade, "A+");
+});
+
+test("live variant migration updates only expert difficulty metadata", () => {
+  assert.match(server, /Migrate only item difficulty metadata from the reviewed seed/);
+  assert.match(server, /Preserve live question text, answer keys, publication state and participant attempts/);
+  assert.match(server, /liveQuestion\.correctIndex/);
+});
