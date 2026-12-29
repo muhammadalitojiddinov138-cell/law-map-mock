@@ -51,7 +51,7 @@ async function loadOpenTestAttempts() {
       '</p><p>Начало: ' + escapeHtml(formatDate(row.startedAt)) +
       ' · Завершение: ' + escapeHtml(formatDate(row.completedAt)) +
       '</p><p>Анализ: ' + (row.analysisOpen ? "доступен до " + escapeHtml(formatDate(row.analysisExpiresAt)) : row.completedAt ? "закрыт" : "ещё не завершён") +
-      (row.result ? ' · θ = ' + escapeHtml(row.result.theta) + ' · ' + escapeHtml(row.result.totalCorrect) + '/' + escapeHtml(row.result.total) : '') +
+      (row.result ? ' · ' + escapeHtml(row.result.score75) + '/75 · ' + escapeHtml(row.result.grade) + ' · θ = ' + escapeHtml(row.result.theta) + ' · ' + escapeHtml(row.result.totalCorrect) + '/' + escapeHtml(row.result.total) : '') +
       '</p>' + (row.certificateSerial ? '<p>Сертификат: ' + escapeHtml(row.certificateSerial) + '</p>' : '') +
       '</div></article>'
     ).join("") || "<p>Попыток пока нет.</p>";
