@@ -139,9 +139,11 @@
       }
       $("open-test-result-content").innerHTML =
         '<p><strong>Завершён:</strong> ' + escapeHtml(fmt(data.completedAt)) + '</p>' +
-        '<p><strong>Rasch θ:</strong> ' + escapeHtml(r.theta) + '</p>' +
+        '<p><strong>Пробный балл:</strong> ' + escapeHtml(r.score75) + ' / 75</p>' +
+        '<p><strong>Ориентировочная категория:</strong> ' + escapeHtml(r.grade) + '</p>' +
         '<p><strong>Правильных ответов:</strong> ' + escapeHtml(r.totalCorrect) + ' из ' + escapeHtml(r.total) + ' (' + escapeHtml(r.percent) + '%)</p>' +
         '<p><strong>Тестовые:</strong> ' + escapeHtml(r.testCorrect) + '/' + escapeHtml(r.testTotal) + ' · <strong>Открытые:</strong> ' + escapeHtml(r.openCorrect) + '/' + escapeHtml(r.openTotal) + '</p>' +
+        '<p><strong>Rasch θ (предварительно):</strong> ' + escapeHtml(r.theta) + '</p>' +
         '<p class="form-message">' + escapeHtml(r.scoringNote) + '</p>' +
         '<p>Анализ доступен до: ' + escapeHtml(fmt(data.analysisExpiresAt)) + '</p>' +
         '<h3>Разбор ответов</h3>' +
